@@ -1,6 +1,5 @@
 const FEEDS = [
-  { url: "https://feeds.bbci.co.uk/persian/rss.xml", source: "بی‌بی‌سی فارسی" },
-  { url: "https://rss.dw.com/xml/rss-fa-all", source: "دویچه‌وله فارسی", disabled: true }
+  // Approved news sources will be added here after verification.
 ];
 
 function decodeXml(value = "") {
@@ -101,7 +100,7 @@ function json(data, status = 200) {
 }
 
 async function newsResponse() {
-  const results = await Promise.allSettled(FEEDS.filter(feed => !feed.disabled).map(readFeed));
+  const results = await Promise.allSettled(FEEDS.map(readFeed));
   const items = results.flatMap(result => result.status === "fulfilled" ? result.value : []);
   const unique = [...new Map(items.map(item => [item.id, item])).values()]
     .sort((a, b) => (Date.parse(b.publishedAt) || 0) - (Date.parse(a.publishedAt) || 0))
@@ -111,7 +110,7 @@ async function newsResponse() {
     updatedAt: new Date().toISOString(),
     items: unique,
     feedStatus: results.map((result, index) => ({
-      source: FEEDS.filter(feed => !feed.disabled)[index].source,
+      source: FEEDS[index].source,
       ok: result.status === "fulfilled"
     }))
   }, unique.length ? 200 : 503);
