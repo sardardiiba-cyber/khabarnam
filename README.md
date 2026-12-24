@@ -14,7 +14,7 @@
 2. **Create application → Pages → Connect to Git** را انتخاب کنید.
 3. مخزن GitHub با نام `sardardiiba-cyber/khabarnam` را متصل کنید.
 4. Framework preset را روی **None** بگذارید.
-5. Build command را خالی بگذارید و Build output directory را روی `/` یا مقدار پیش‌فرض ریشه پروژه قرار دهید.
+5. Build command را خالی بگذارید و Build output directory را روی `.` (ریشه مخزن) قرار دهید.
 6. Deploy را اجرا کنید. مسیر `functions/api/news.js` به صورت Pages Function روی `/api/news` منتشر می‌شود.
 
 ## اجرای محلی
