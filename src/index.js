@@ -1,6 +1,6 @@
 const FEEDS = [
   { url: "https://feeds.bbci.co.uk/persian/rss.xml", source: "بی‌بی‌سی فارسی" },
-  { url: "https://rss.dw.com/xml/rss-fa-all", source: "دویچه‌وله فارسی" }
+  { url: "https://rss.dw.com/xml/rss-fa-all", source: "دویچه‌وله فارسی", disabled: true }
 ];
 
 function decodeXml(value = "") {
@@ -76,7 +76,7 @@ async function readFeed(feed) {
     const title = textOf(tagValue(item, "title"));
     const description = textOf(tagValue(item, "description") || tagValue(item, "summary") || tagValue(item, "content:encoded"));
     const url = linkOf(item);
-    const publishedAt = textOf(tagValue(item, "pubDate") || tagValue(item, "published") || tagValue(item, "updated"));
+    const publishedAt = textOf(tagValue(item, "pubDate") || tagValue(item, "pubdate") || tagValue(item, "published") || tagValue(item, "updated"));
     return {
       id: makeId(url || title),
       title,
@@ -101,7 +101,7 @@ function json(data, status = 200) {
 }
 
 async function newsResponse() {
-  const results = await Promise.allSettled(FEEDS.map(readFeed));
+  const results = await Promise.allSettled(FEEDS.filter(feed => !feed.disabled).map(readFeed));
   const items = results.flatMap(result => result.status === "fulfilled" ? result.value : []);
   const unique = [...new Map(items.map(item => [item.id, item])).values()]
     .sort((a, b) => (Date.parse(b.publishedAt) || 0) - (Date.parse(a.publishedAt) || 0))
@@ -111,7 +111,7 @@ async function newsResponse() {
     updatedAt: new Date().toISOString(),
     items: unique,
     feedStatus: results.map((result, index) => ({
-      source: FEEDS[index].source,
+      source: FEEDS.filter(feed => !feed.disabled)[index].source,
       ok: result.status === "fulfilled"
     }))
   }, unique.length ? 200 : 503);
