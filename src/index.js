@@ -1,5 +1,6 @@
 const FEEDS = [
-  { url: "https://feeds.bbci.co.uk/persian/rss.xml", source: "بی‌بی‌سی فارسی" }
+  { url: "https://snn.ir/fa/rss/allnews", source: "خبرگزاری دانشجو" },
+  { url: "https://www.yjc.ir/fa/rss/allnews", source: "باشگاه خبرنگاران جوان" }
 ];
 
 function decodeXml(value = "") {
@@ -106,12 +107,14 @@ async function newsResponse() {
     .sort((a, b) => (Date.parse(b.publishedAt) || 0) - (Date.parse(a.publishedAt) || 0))
     .slice(0, 80);
   return json({
-    version: "1.0.1",
+    version: "1.0.2",
     updatedAt: new Date().toISOString(),
     items: unique,
     feedStatus: results.map((result, index) => ({
       source: FEEDS[index].source,
-      ok: result.status === "fulfilled"
+      ok: result.status === "fulfilled" && result.value.length > 0,
+      count: result.status === "fulfilled" ? result.value.length : 0,
+      error: result.status === "rejected" ? String(result.reason?.message || result.reason) : null
     }))
   }, unique.length ? 200 : 503);
 }
