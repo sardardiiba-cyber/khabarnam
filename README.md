@@ -36,3 +36,7 @@ npx wrangler pages dev .
 - `index.html`, `styles.css`, `app.js`: رابط کاربری
 - `functions/api/news.js`: تجمیع RSS در Cloudflare Pages Function
 - `manifest.webmanifest`, `sw.js`, `icon.svg`: قابلیت نصب PWA
+
+
+## انتشار خودکار
+هر commit روی شاخه `main` باید در صورت فعال بودن Git integration یک deployment جدید در Cloudflare Pages ایجاد کند. وضعیت نهایی را در داشبورد Cloudflare بخش Deployments بررسی کنید.
