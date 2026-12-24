@@ -25,7 +25,7 @@ const SOURCES = [
 const FEEDS = [
   { url: "https://snn.ir/fa/rss/allnews", source: "خبرگزاری دانشجو" },
   { url: "https://www.yjc.ir/fa/rss/allnews", source: "باشگاه خبرنگاران جوان" },
-  { url: "https://www.tasnimnews.ir/fa/rss/feed/0/0/8/1/TopStories", source: "خبرگزاری تسنیم" },
+  { url: "https://www.tasnimnews.ir/fa/rss/feed/0/0/8/1/TopStories", source: "تسنیم" },
   { url: "https://www.irib-news.ir/fa/rss/allnews?", source: "صداوسیما" },
   { url: "https://www.mashreghnews.ir/rss", source: "مشرق" },
   { url: "https://kayhan.ir/fa/rss/allnews", source: "روزنامه کیهان" },
