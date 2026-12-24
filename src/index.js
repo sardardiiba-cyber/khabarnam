@@ -1,5 +1,5 @@
 const FEEDS = [
-  // Approved news sources will be added here after verification.
+  { url: "https://feeds.bbci.co.uk/persian/rss.xml", source: "بی‌بی‌سی فارسی" }
 ];
 
 function decodeXml(value = "") {
@@ -106,7 +106,7 @@ async function newsResponse() {
     .sort((a, b) => (Date.parse(b.publishedAt) || 0) - (Date.parse(a.publishedAt) || 0))
     .slice(0, 80);
   return json({
-    version: "1.0.0",
+    version: "1.0.1",
     updatedAt: new Date().toISOString(),
     items: unique,
     feedStatus: results.map((result, index) => ({
