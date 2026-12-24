@@ -64,7 +64,7 @@ function textOf(value = "") {
 
 function tagValue(xml, tag) {
   const wanted = tag.split(":").pop().toLowerCase();
-  const matches = [...xml.matchAll(/<([\\w.-]+)(?:\\s[^>]*)?>([\\s\\S]*?)<\\/\\1\\s*>/gi)];
+  const matches = [...xml.matchAll(/<([\w.-]+)(?:\s[^>]*)?>([\s\S]*?)<\/\1\s*>/gi)];
   const found = matches.find(match => match[1].split(":").pop().toLowerCase() === wanted);
   return found ? found[2] : "";
 }
