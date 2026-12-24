@@ -8,8 +8,8 @@ const FEEDS = [
 
 function decodeXml(value = "") {
   return String(value)
-    .replace(/<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/g, "$1")
-    .replace(/&#(x[\\da-f]+|\\d+);/gi, (_, code) => {
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/&#(x[\da-f]+|\d+);/gi, (_, code) => {
       const n = code[0].toLowerCase() === "x"
         ? parseInt(code.slice(1), 16)
         : parseInt(code, 10);
@@ -25,29 +25,29 @@ function decodeXml(value = "") {
 
 function textOf(value = "") {
   return decodeXml(value.replace(/<[^>]*>/g, " "))
-    .replace(/\\s+/g, " ")
+    .replace(/\s+/g, " ")
     .trim();
 }
 
 function tagValue(xml, tag) {
   const match = xml.match(new RegExp(
-    "<(?:[\\\\w.-]+:)?" + tag + "(?:\\\\s[^>]*)?>([\\\\s\\\\S]*?)</(?:[\\\\w.-]+:)?" + tag + "\\\\s*>",
+    "<(?:[\\w.-]+:)?" + tag + "(?:\\s[^>]*)?>([\\s\\S]*?)</(?:[\\w.-]+:)?" + tag + "\\s*>",
     "i"
   ));
   return match ? match[1] : "";
 }
 
 function linkOf(item) {
-  const linkTag = item.match(/<(?:[\\w.-]+:)?link\\b([^>]*)>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?link\\s*>/i);
+  const linkTag = item.match(/<(?:[\w.-]+:)?link\b([^>]*)>([\s\S]*?)<\/(?:[\w.-]+:)?link\s*>/i);
   if (linkTag) {
-    const href = linkTag[1].match(/\\bhref=["']([^"']+)["']/i);
-    const rel = linkTag[1].match(/\\brel=["']([^"']+)["']/i);
+    const href = linkTag[1].match(/\bhref=["']([^"']+)["']/i);
+    const rel = linkTag[1].match(/\brel=["']([^"']+)["']/i);
     if (href && (!rel || rel[1] === "alternate")) return decodeXml(href[1]).trim();
     const value = textOf(linkTag[2]);
     if (value) return value;
   }
   const guid = textOf(tagValue(item, "guid"));
-  return /^https?:\\/\\//i.test(guid) ? guid : "";
+  return /^https?:\/\//i.test(guid) ? guid : "";
 }
 
 function categoryOf(value) {
@@ -74,7 +74,7 @@ async function readFeed(feed) {
   });
   if (!response.ok) throw new Error(feed.source + ": HTTP " + response.status);
   const xml = await response.text();
-  const entries = [...xml.matchAll(/<(?:item|entry)(?:\\s[^>]*)?>([\\s\\S]*?)<\\/(?:item|entry)\\s*>/gi)];
+  const entries = [...xml.matchAll(/<(?:item|entry)(?:\s[^>]*)?>([\s\S]*?)<\/(?:item|entry)\s*>/gi)];
   return entries.slice(0, 40).map(([_, item]) => {
     const title = textOf(tagValue(item, "title"));
     const description = textOf(tagValue(item, "description") || tagValue(item, "summary") || tagValue(item, "content:encoded"));
@@ -89,7 +89,7 @@ async function readFeed(feed) {
       source: feed.source,
       category: categoryOf(title + " " + description)
     };
-  }).filter(item => item.title && /^https?:\\/\\//i.test(item.url));
+  }).filter(item => item.title && /^https?:\/\//i.test(item.url));
 }
 
 function json(data, status = 200) {
@@ -110,7 +110,7 @@ async function newsResponse() {
     .sort((a, b) => (Date.parse(b.publishedAt) || 0) - (Date.parse(a.publishedAt) || 0))
     .slice(0, 80);
   return json({
-    version: "1.0.4",
+    version: "1.0.3",
     updatedAt: new Date().toISOString(),
     items: unique,
     feedStatus: results.map((result, index) => ({
