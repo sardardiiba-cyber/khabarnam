@@ -110,7 +110,7 @@ async function newsResponse() {
     .sort((a, b) => (Date.parse(b.publishedAt) || 0) - (Date.parse(a.publishedAt) || 0))
     .slice(0, 80);
   return json({
-    version: "1.0.3",
+    version: "1.0.4",
     updatedAt: new Date().toISOString(),
     items: unique,
     feedStatus: results.map((result, index) => ({
