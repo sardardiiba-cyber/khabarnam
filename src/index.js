@@ -5,7 +5,9 @@ const FEEDS = [
   { url: "https://www.irib-news.ir/fa/rss/allnews?", source: "صداوسیما" },
   { url: "https://www.mashreghnews.ir/rss", source: "مشرق" },
   { url: "https://kayhan.ir/fa/rss/allnews", source: "روزنامه کیهان" },
-  { url: "https://www.mehrnews.com/rss", source: "خبرگزاری مهر" }
+  { url: "https://www.mehrnews.com/rss", source: "خبرگزاری مهر" },
+  { url: "https://www.javanonline.ir/fa/rss/allnews", source: "روزنامه جوان" },
+  { url: "https://www.khabarfoori.com/feeds", source: "خبرفوری" }
 ];
 
 function decodeXml(value = "") {
@@ -112,7 +114,7 @@ async function newsResponse() {
     .sort((a, b) => (Date.parse(b.publishedAt) || 0) - (Date.parse(a.publishedAt) || 0))
     .slice(0, 80);
   return json({
-    version: "1.0.5",
+    version: "1.0.6",
     updatedAt: new Date().toISOString(),
     items: unique,
     feedStatus: results.map((result, index) => ({
