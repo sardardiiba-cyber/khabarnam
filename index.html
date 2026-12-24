@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="خبرنام؛ خبرهای روز ایران و جهان در یک نگاه">
+  <title>خبرنام | نبض خبر</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="خبرنام، صفحه اصلی"><span class="brand-mark">خ</span><span>خبرنام<small>نبض خبر</small></span></a>
+    <div class="top-actions"><span class="live-dot"></span><span class="live-label">به‌روز</span><button id="themeBtn" class="icon-btn" aria-label="تغییر پوسته">☾</button></div>
+  </header>
+  <main class="shell">
+    <section class="intro"><div><p class="eyebrow">چه خبر؟</p><h1>دنیا را <span>یک‌جا</span> دنبال کن.</h1><p class="sub">روایت کوتاه و سریع از مهم‌ترین خبرهای روز</p></div><div class="date-chip" id="today"></div></section>
+    <section class="search-wrap"><span>⌕</span><input id="searchInput" type="search" placeholder="جست‌وجو در تیتر خبرها..." aria-label="جست‌وجوی خبر"><button id="clearSearch" aria-label="پاک کردن جست‌وجو">×</button></section>
+    <nav class="tabs" id="categoryTabs" aria-label="دسته‌بندی خبرها">
+      <button class="tab active" data-category="all">همه</button><button class="tab" data-category="iran">ایران</button><button class="tab" data-category="world">جهان</button><button class="tab" data-category="tech">فناوری</button><button class="tab" data-category="economy">اقتصاد</button><button class="tab" data-category="sport">ورزش</button>
+    </nav>
+    <section class="breaking" id="breakingBox"><span class="breaking-tag">خبر فوری</span><div id="breakingText">در حال دریافت آخرین خبرها...</div></section>
+    <section class="section-head"><div><p class="eyebrow">منتخب سردبیر</p><h2 id="feedTitle">تازه‌ترین خبرها</h2></div><button id="refreshBtn" class="refresh-btn">↻ تازه‌سازی</button></section>
+    <div id="status" class="status" role="status">در حال دریافت خبرها…</div>
+    <section id="newsGrid" class="news-grid" aria-live="polite"></section>
+    <div id="emptyState" class="empty" hidden><span>◌</span><h3>خبری پیدا نشد</h3><p>عبارت جست‌وجو یا دسته‌بندی را تغییر بده.</p></div>
+    <section class="sources"><div><span class="source-icon">◎</span><div><strong>شفافیت منابع</strong><p>خبرها با نام و پیوند منبع اصلی نمایش داده می‌شوند.</p></div></div><span class="source-note">نسخه آزمایشی ۰.۰.۱</span></section>
+  </main>
+  <nav class="bottom-nav" aria-label="ناوبری اصلی"><button class="nav-item selected" data-view="home"><span>⌂</span>خانه</button><button class="nav-item" data-view="popular"><span>↗</span>پربازدید</button><button class="nav-item" data-view="saved"><span>♡</span>ذخیره‌ها</button></nav>
+  <footer>خبرنام · گردآوری خبر، نه بازنشر کامل مطالب</footer>
+  <script src="/app.js" defer></script>
+</body>
+</html>
