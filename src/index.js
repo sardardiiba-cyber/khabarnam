@@ -178,7 +178,7 @@ async function newsResponse() {
   const activeSources = feedStatus.filter(feed => feed.ok).map(feed => feed.source);
   const pendingSources = SOURCES.filter(source => !activeSources.includes(source));
   return json({
-    version: "1.0.7",
+    version: "1.0.8",
     updatedAt: new Date().toISOString(),
     totalApprovedSources: SOURCES.length,
     activeSources,
