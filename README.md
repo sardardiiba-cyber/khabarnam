@@ -1,42 +1,40 @@
 # خبرنام | Khabarnam
 
-نسخه آزمایشی **0.0.1** — یک خبرخوان فارسی راست‌به‌چپ و قابل نصب (PWA)، مناسب انتشار روی Cloudflare Pages.
+نسخه 1.0.0 — خبرخوان فارسی راست‌به‌چپ و قابل نصب (PWA)، روی Cloudflare Workers به همراه Static Assets.
 
 ## امکانات
-- نمایش خبرهای RSS فارسی از BBC Persian و DW Persian
-- دسته‌بندی اولیه خبرها، جست‌وجوی عنوان/خلاصه و نوار خبر فوری
-- ذخیره خبرها و ثبت پربازدیدهای محلی در مرورگر
-- پوسته روشن/تاریک و طراحی واکنش‌گرا
-- Service Worker برای cache فایل‌های اصلی و تجربه بهتر هنگام قطع اینترنت
+- دریافت و تجمیع خبرهای RSS فارسی از BBC Persian و DW Persian
+- API خبری در مسیر `/api/news` با اجرای مستقیم در Worker
+- دسته‌بندی اولیه، جست‌وجوی تیتر و خلاصه، خبر فوری
+- ذخیره خبرها و ثبت پربازدیدها در همان مرورگر
+- پوسته روشن/تاریک، طراحی واکنش‌گرا و PWA
 
-## استقرار رایگان روی Cloudflare Pages
-1. در Cloudflare وارد **Workers & Pages** شوید.
-2. **Create application → Pages → Connect to Git** را انتخاب کنید.
-3. مخزن GitHub با نام `sardardiiba-cyber/khabarnam` را متصل کنید.
-4. Framework preset را روی **None** بگذارید.
-5. Build command را خالی بگذارید و Build output directory را روی `.` (ریشه مخزن) قرار دهید.
-6. Deploy را اجرا کنید. مسیر `functions/api/news.js` به صورت Pages Function روی `/api/news` منتشر می‌شود.
+## استقرار
+این مخزن برای **Cloudflare Workers** تنظیم شده است، نه Cloudflare Pages.
+تنظیمات پروژه در `wrangler.toml` قرار دارد:
+- ورودی Worker: `src/index.js`
+- فایل‌های ثابت: پوشه `public/`
+- binding فایل‌های ثابت: `ASSETS`
+- مسیر API: `/api/news`
+
+در پروژه Worker متصل به GitHub، شاخه تولید `main` باشد و فرمان انتشار `npx wrangler deploy` اجرا شود. فرمان build لازم نیست. از آنجا که Worker از قبل در حساب Cloudflare با نام `khabarnam` ساخته شده، همین نام در تنظیمات حفظ شده است.
 
 ## اجرای محلی
-با Wrangler:
 ```bash
 npm install --save-dev wrangler
-npx wrangler pages dev .
+npx wrangler dev
 ```
 
-## نکات نسخه آزمایشی
-- منابع RSS ممکن است گاهی کند، محدود یا از دسترس خارج شوند؛ تابع API در صورت خطای یکی از منابع، نتایج منبع دیگر را نگه می‌دارد.
-- برچسب دسته‌بندی فعلاً با قواعد کلیدواژه‌ای تعیین می‌شود و ممکن است اشتباه باشد.
-- «پربازدید» فقط تعداد بازکردن لینک در همان مرورگر است و آمار سراسری کاربران نیست.
-- ذخیره‌ها و تنظیم پوسته در حافظه محلی همان مرورگر نگهداری می‌شوند.
-- این نسخه محتوای کامل خبر را بازنشر نمی‌کند؛ برای متن کامل به سایت منبع پیوند می‌دهد.
-- این پروژه API پولی، کلید مخفی یا اطلاعات کارت بانکی نیاز ندارد. شرایط و سهمیه رایگان سرویس‌های ثالث ممکن است تغییر کند.
-
 ## ساختار
-- `index.html`, `styles.css`, `app.js`: رابط کاربری
-- `functions/api/news.js`: تجمیع RSS در Cloudflare Pages Function
-- `manifest.webmanifest`, `sw.js`, `icon.svg`: قابلیت نصب PWA
+- `src/index.js`: Worker و API تجمیع RSS
+- `public/index.html`, `public/styles.css`, `public/app.js`: رابط کاربری
+- `public/manifest.webmanifest`, `public/sw.js`, `public/icon.svg`: PWA
+- `wrangler.toml`: تنظیمات استقرار Workers و Static Assets
 
-
-## انتشار خودکار
-هر commit روی شاخه `main` باید در صورت فعال بودن Git integration یک deployment جدید در Cloudflare Pages ایجاد کند. وضعیت نهایی را در داشبورد Cloudflare بخش Deployments بررسی کنید.
+## نکات
+- اگر یکی از منابع RSS از دسترس خارج شود، خبرهای منبع دیگر حفظ می‌شوند.
+- اگر هر دو منبع پاسخ معتبر ندهند، API پاسخ 503 و وضعیت منابع را برمی‌گرداند.
+- دسته‌بندی با کلیدواژه انجام می‌شود و ممکن است دقیق نباشد.
+- پربازدید و ذخیره‌ها محلی و مخصوص همان مرورگر هستند.
+- خبرنام متن کامل مطالب را بازنشر نمی‌کند و برای مطالعه کامل به منبع اصلی پیوند می‌دهد.
+- این نسخه به API پولی، کلید مخفی یا اطلاعات کارت بانکی نیاز ندارد.
