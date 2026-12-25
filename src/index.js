@@ -102,8 +102,8 @@ function eitaaPlain(html){return decode(String(html||"").replace(/<script\b[^>]*
 function eitaaPostBlocks(html,username){
  const blocks=[];
  for(const m of String(html||"").matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)){
-  let text=eitaaPlain(m[1]).replace(/(?:حجم رسانه بالاست|مشاهده در ایتا)/g," ").replace(/(?:┄┅═[\s\S]*?═┅┄|｢➜•\s*@?[\w]+｣|🔴\s*#?بیداری ملت\s*👇|@\s*[\w]+)/gi," ").replace(/[ \t]+/g," ").replace(/\n{3,}/g,"\n\n").trim();
-  if(!text||text.length<22||/^هدایت شده از\s/i.test(text)||/^\d+(?:\.\d+)?[KMG]?\s*$/i.test(text))continue;
+  let text=eitaaPlain(m[1]).replace(/(?:حجم رسانه بالاست|مشاهده در ایتا|نمایش در ایتا)/g," ").replace(/(?:┄┅═[\s\S]*?═┅┄|｢➜•\s*@?[\w]+｣|🔴\s*#?بیداری ملت\s*👇|@\s*[\w]+)/gi," ").replace(/^\s*\d{1,2}:\d{2}\s*/gm,"").replace(/^\s*\d+(?:\.\d+)?\s*[KMG]\s*$/gim,"").replace(/\b\d+\s*مشاهده\b/g," ").replace(/فعلا قابلیت بارگیری به دلیل درخواست زیاد فراهم نیست/g," ").replace(/[ \t]+/g," ").replace(/\n{3,}/g,"\n\n").trim();
+  if(!text||text.length<22||/^هدایت شده از\s/i.test(text)||/^(?:irane_bidar|bidariymelat)$/i.test(text)||/^فعلا قابلیت بارگیری/i.test(text))continue;
   if(/^(?:🇮🇷\s*)?(?:ایران بیدار|بیداری ملت)$/i.test(text))continue;
   blocks.push(text.slice(0,5000));
  }
