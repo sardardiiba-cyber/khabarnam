@@ -109,3 +109,11 @@ body.messenger-mode #refreshBtn{display:none}
 @media(max-width:390px){.messenger-grid{grid-template-columns:1fr}.messenger-card{min-height:84px}}
 
 .messenger-post-list{display:grid;gap:12px;margin:16px 0}.messenger-post{background:var(--card,#182235);border:1px solid var(--border,#344158);border-radius:16px;padding:16px;line-height:1.9}.messenger-post h3{margin:8px 0;font-size:1.05rem}.messenger-post p{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0}.messenger-post a{display:inline-block;margin-top:8px;color:var(--accent,#79b8ff);text-decoration:none}.messenger-channel-status{font-size:.85rem;color:var(--muted,#9ba9bd)}
+/* Khabarnam 1.3.107: readable Eitaa text posts; no oversized blank media cards */
+.messenger-post-list{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:18px 0 34px}
+.messenger-post{display:block;min-height:0;height:auto;max-height:none;overflow:visible;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:15px;padding:15px 16px;line-height:2;box-shadow:var(--shadow)}
+.messenger-post-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--muted);font-size:11px}
+.messenger-post h3{margin:9px 0 7px;font-size:16px;line-height:1.9;color:var(--text);overflow-wrap:anywhere}
+.messenger-post p{margin:0;color:var(--text);font-size:14px;line-height:2.15;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal}
+.messenger-post a{display:inline-flex;margin-top:12px;padding:7px 0;color:var(--accent);font-size:12px;font-weight:700}
+.messenger-channel-status{display:grid;gap:5px;margin:12px 0;color:var(--muted);font-size:11px}
