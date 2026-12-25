@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111827"><meta name="description" content="پنل مدیریت منابع و کانال‌های خبرنام">
+<link rel="manifest" href="/admin.webmanifest"><link rel="stylesheet" href="/admin.css">
+<title>مدیریت خبرنام</title></head><body>
+<header class="top"><a href="/" class="brand">خبرنام <small>پنل مدیریت</small></a><button id="install" hidden>نصب پنل</button></header>
+<main><section class="intro"><span class="eyebrow">مدیریت مستقل</span><h1>مرکز مدیریت خبرنام</h1><p>منابع خبری و کانال‌ها را در بخش مربوط ثبت کن. سپس فهرست را برای بررسی و اتصال فنی در اختیار دستیار قرار بده.</p></section>
+<nav id="tabs" class="tabs" aria-label="دسته منابع"></nav>
+<section class="panel"><div class="panel-head"><div><h2 id="sectionTitle">منابع خبری</h2><p id="count">۰ مورد ثبت شده</p></div><span class="local">ذخیره روی این دستگاه</span></div>
+<form id="sourceForm"><input type="hidden" id="editId">
+<label>نام منبع / کانال<input id="name" required maxlength="100" placeholder="نام سایت یا کانال"></label>
+<label>آدرس سایت یا پیوند عمومی<input id="url" required type="url" inputmode="url" placeholder="https://example.com"></label>
+<label>شناسه یا توضیحات تکمیلی (اختیاری)<input id="handle" maxlength="180" placeholder="شناسه کانال، آدرس RSS یا توضیح"></label>
+<div class="actions"><button class="primary" type="submit" id="save">افزودن به فهرست</button><button class="secondary" type="button" id="cancel" hidden>لغو ویرایش</button></div></form>
+<div class="list-head"><h3>فهرست این بخش</h3><span id="listCount">۰</span></div><div id="items" class="items"></div><div id="empty" class="empty">هنوز موردی ثبت نشده است.</div></section>
+<section class="panel backup"><h2>پشتیبان‌گیری و ارسال برای بررسی</h2><p>فهرست‌ها را به فایل JSON تبدیل کن یا برای انتقال به دستگاه دیگر بازیابی کن. برای تحویل منابع به دستیار، گزارش متنی را کپی کن و در همین گفتگو بفرست.</p>
+<div class="actions"><button id="export" class="secondary">دریافت فایل پشتیبان</button><label class="file-button">بازیابی پشتیبان<input id="import" type="file" accept="application/json"></label><button id="copy" class="primary">کپی گزارش همه منابع</button></div><textarea id="report" readonly rows="5" placeholder="گزارش منابع اینجا ساخته می‌شود…"></textarea></section>
+<p class="notice">نسخه آزمایشی: اطلاعات فعلاً در حافظه همین مرورگر ذخیره می‌شود و هنوز به پایگاه داده مرکزی خبرنام متصل نیست. ثبت منبع به‌تنهایی دریافت خودکار را فعال نمی‌کند؛ پس از ارسال فهرست، روش دسترسی و امکان دریافت هر منبع بررسی و در نسخه بعد متصل می‌شود.</p></main>
+<footer>خبرنام · پنل آزمایشی مدیریت منابع</footer><script src="/admin.js" defer></script></body></html>
