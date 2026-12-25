@@ -1,0 +1,12 @@
+{
+  "name": "مدیریت خبرنام",
+  "short_name": "مدیریت خبرنام",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "/admin.html",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0b1220",
+  "theme_color": "#111827",
+  "description": "پنل مدیریت منابع خبرنام"
+}
