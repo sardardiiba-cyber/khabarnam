@@ -1,205 +1,43 @@
 const SOURCES = [
-  "روزنامه کیهان",
-  "مشرق",
-  "فرهیختگان",
-  "جوان",
-  "خراسان",
-  "فارس",
-  "تسنیم",
-  "جهان‌نیوز",
-  "شرق",
-  "اعتماد",
-  "سازندگی",
-  "آرمان",
-  "روزنامه ایران",
-  "خبرگزاری دانشجو",
-  "صداوسیما",
-  "باشگاه خبرنگاران جوان",
-  "خبرفوری",
-  "آخرین خبر",
-  "خبرگزاری مهر"
+  "روزنامه کیهان","مشرق","فرهیختگان","جوان","خراسان","فارس","تسنیم","جهان‌نیوز","شرق","اعتماد","سازندگی","آرمان","روزنامه ایران","خبرگزاری دانشجو","صداوسیما","باشگاه خبرنگاران جوان","خبرفوری","آخرین خبر","خبرگزاری مهر",
+  "ایسنا","ایرنا","ایلنا","خبرآنلاین","تابناک","عصر ایران","خبرگزاری آنا","آناتولی"
 ];
-
-// Only feeds that have been identified and return real article entries are enabled.
-// Other approved sources remain in SOURCES until their endpoints can be verified.
 const FEEDS = [
-  { url: "https://snn.ir/fa/rss/allnews", source: "خبرگزاری دانشجو" },
-  { url: "https://www.yjc.ir/fa/rss/allnews", source: "باشگاه خبرنگاران جوان" },
-  { url: "https://www.tasnimnews.ir/fa/rss/feed/0/0/8/1/TopStories", source: "تسنیم" },
-  { url: "https://www.irib-news.ir/fa/rss/allnews?", source: "صداوسیما" },
-  { url: "https://www.mashreghnews.ir/rss", source: "مشرق" },
-  { url: "https://kayhan.ir/fa/rss/allnews", source: "روزنامه کیهان" },
-  { url: "https://www.mehrnews.com/rss", source: "خبرگزاری مهر" },
-  { url: "https://www.javanonline.ir/fa/rss/allnews", source: "جوان" },
-  { url: "https://www.khabarfoori.com/feeds", source: "خبرفوری" }
+ {url:"https://snn.ir/fa/rss/allnews",source:"خبرگزاری دانشجو"},
+ {url:"https://www.yjc.ir/fa/rss/allnews",source:"باشگاه خبرنگاران جوان"},
+ {url:"https://www.tasnimnews.com/fa/rss/feed/0/8/0/مهمترین-اخبار-تسنیم",source:"تسنیم"},
+ {url:"https://www.irib-news.ir/fa/rss/allnews",source:"صداوسیما"},
+ {url:"https://www.mashreghnews.ir/rss",source:"مشرق"},
+ {url:"https://kayhan.ir/fa/rss/allnews",source:"روزنامه کیهان"},
+ {url:"https://www.mehrnews.com/rss",source:"خبرگزاری مهر"},
+ {url:"https://www.javanonline.ir/fa/rss/allnews",source:"جوان"},
+ {url:"https://www.khabarfoori.com/feeds",source:"خبرفوری"},
+ {url:"https://www.irna.ir/rss",source:"ایرنا"},
+ {url:"https://www.isna.ir/rss",source:"ایسنا"},
+ {url:"https://www.ilna.ir/rss",source:"ایلنا"},
+ {url:"https://www.khabaronline.ir/rss",source:"خبرآنلاین"},
+ {url:"https://www.tabnak.ir/fa/rss/allnews",source:"تابناک"},
+ {url:"https://www.asriran.com/fa/rss/allnews",source:"عصر ایران"},
+ {url:"https://ana.ir/fa/rss/allnews",source:"خبرگزاری آنا"}
 ];
-
-function decodeXml(value = "") {
-  return String(value)
-    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
-    .replace(/&#(x[\da-f]+|\d+);/gi, (_, code) => {
-      const n = code[0].toLowerCase() === "x"
-        ? parseInt(code.slice(1), 16)
-        : parseInt(code, 10);
-      try { return Number.isFinite(n) ? String.fromCodePoint(n) : _; }
-      catch { return _; }
-    })
-    .replace(/&nbsp;/gi, " ")
-    .replace(/&amp;/gi, "&")
-    .replace(/&quot;/gi, '"')
-    .replace(/&apos;|&#39;/gi, "'")
-    .replace(/&lt;/gi, "<")
-    .replace(/&gt;/gi, ">")
-    .replace(/<!\[CDATA\[|\]\]>/g, "");
-}
-
-function textOf(value = "") {
-  return decodeXml(value)
-    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
-    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
-    .replace(/<[^>]*>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function tagValue(xml, tag) {
-  const wanted = tag.split(":").pop().toLowerCase();
-  const matches = [...xml.matchAll(/<([\w.-]+)(?:\s[^>]*)?>([\s\S]*?)<\/\1\s*>/gi)];
-  const found = matches.find(match => match[1].split(":").pop().toLowerCase() === wanted);
-  return found ? found[2] : "";
-}
-
-function linkOf(item) {
-  const links = [...item.matchAll(/<(?:[\w.-]+:)?link\b([^>]*)>([\s\S]*?)<\/(?:[\w.-]+:)?link\s*>/gi)];
-  for (const linkTag of links) {
-    const href = linkTag[1].match(/\bhref=["']([^"']+)["']/i);
-    const rel = linkTag[1].match(/\brel=["']([^"']+)["']/i);
-    if (href && (!rel || rel[1] === "alternate")) return decodeXml(href[1]).trim();
-    const value = textOf(linkTag[2]);
-    if (value) return value;
-  }
-  const guid = textOf(tagValue(item, "guid"));
-  return /^https?:\/\//i.test(guid) ? guid : "";
-}
-
-function categoryOf(value) {
-  if (/فوتبال|ورزش|تیم ملی|المپیک|لیگ/.test(value)) return "sport";
-  if (/اقتصاد|بورس|دلار|تورم|بازار|نفت|بانک/.test(value)) return "economy";
-  if (/فناوری|هوش مصنوعی|اینترنت|موبایل|گوگل|اپل|ربات/.test(value)) return "tech";
-  if (/ایران|تهران|ایرانی|مجلس|دولت|وزیر/.test(value)) return "iran";
-  return "world";
-}
-
-function makeId(value) {
-  let hash = 2166136261;
-  for (let i = 0; i < value.length; i++) {
-    hash ^= value.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return (hash >>> 0).toString(36);
-}
-
-function safeUrl(value) {
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" || url.protocol === "http:" ? url.href : "";
-  } catch {
-    return "";
-  }
-}
-
-async function readFeed(feed) {
-  const response = await fetch(feed.url, {
-    headers: {
-      "User-Agent": "Khabarnam/1.0 RSS reader",
-      "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml"
-    },
-    signal: AbortSignal.timeout(10000),
-    cf: { cacheTtl: 180, cacheEverything: true }
-  });
-  if (!response.ok) throw new Error(feed.source + ": HTTP " + response.status);
-  const xml = await response.text();
-  if (!/<(?:[\w.-]+:)?(?:rss|feed|RDF)\b/i.test(xml)) {
-    throw new Error(feed.source + ": پاسخ، ساختار RSS/Atom ندارد");
-  }
-  const entries = [...xml.matchAll(/<(?:[\w.-]+:)?(?:item|entry)(?:\s[^>]*)?>([\s\S]*?)<\/(?:[\w.-]+:)?(?:item|entry)\s*>/gi)];
-  const items = entries.slice(0, 40).map(([_, item]) => {
-    const title = textOf(tagValue(item, "title"));
-    const rawDescription =
-      tagValue(item, "description") ||
-      tagValue(item, "summary") ||
-      tagValue(item, "encoded") ||
-      tagValue(item, "content");
-    const description = textOf(rawDescription);
-    const url = safeUrl(linkOf(item));
-    const publishedAt = textOf(
-      tagValue(item, "pubDate") ||
-      tagValue(item, "published") ||
-      tagValue(item, "updated") ||
-      tagValue(item, "date")
-    );
-    return {
-      id: makeId(url || title),
-      title,
-      description: description.slice(0, 360),
-      url,
-      publishedAt,
-      source: feed.source,
-      category: categoryOf(title + " " + description)
-    };
-  }).filter(item => item.title && item.url);
-  if (!items.length) throw new Error(feed.source + ": هیچ خبر معتبری از فید استخراج نشد");
-  return items;
-}
-
-function json(data, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: {
-      "content-type": "application/json; charset=utf-8",
-      "cache-control": "public, max-age=60, s-maxage=180",
-      "x-content-type-options": "nosniff"
-    }
-  });
-}
-
-async function newsResponse() {
-  const results = await Promise.allSettled(FEEDS.map(readFeed));
-  const items = results.flatMap(result => result.status === "fulfilled" ? result.value : []);
-  const unique = [...new Map(items.map(item => [item.id, item])).values()]
-    .sort((a, b) => (Date.parse(b.publishedAt) || 0) - (Date.parse(a.publishedAt) || 0))
-    .slice(0, 100);
-  const feedStatus = results.map((result, index) => ({
-    source: FEEDS[index].source,
-    ok: result.status === "fulfilled",
-    count: result.status === "fulfilled" ? result.value.length : 0,
-    error: result.status === "rejected" ? String(result.reason?.message || result.reason) : null
-  }));
-  const activeSources = feedStatus.filter(feed => feed.ok).map(feed => feed.source);
-  const pendingSources = SOURCES.filter(source => !activeSources.includes(source));
-  return json({
-    version: "1.0.8",
-    updatedAt: new Date().toISOString(),
-    totalApprovedSources: SOURCES.length,
-    activeSources,
-    pendingSources,
-    items: unique,
-    feedStatus
-  }, unique.length ? 200 : 503);
-}
-
-export default {
-  async fetch(request, env) {
-    const url = new URL(request.url);
-    if (url.pathname === "/api/news") {
-      if (request.method !== "GET" && request.method !== "HEAD") {
-        return new Response("Method Not Allowed", { status: 405, headers: { allow: "GET, HEAD" } });
-      }
-      const response = await newsResponse();
-      return request.method === "HEAD"
-        ? new Response(null, { status: response.status, headers: response.headers })
-        : response;
-    }
-    return env.ASSETS.fetch(request);
-  }
-};
+const HOSTS=["snn.ir","yjc.ir","tasnimnews.com","tasnimnews.ir","irib-news.ir","mashreghnews.ir","kayhan.ir","mehrnews.com","javanonline.ir","khabarfoori.com","irna.ir","isna.ir","ilna.ir","khabaronline.ir","tabnak.ir","asriran.com","ana.ir","akharinkhabar.ir","bartarinha.ir","farsnews.ir","farsnews.com","sharghdaily.com","etemadonline.com","jahannews.com","khorasannews.com","farhikhtegandaily.com"];
+function decode(value=""){return String(value).replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g,"$1").replace(/&#(x[\da-f]+|\d+);/gi,(_,c)=>{const n=c[0].toLowerCase()==="x"?parseInt(c.slice(1),16):parseInt(c,10);try{return Number.isFinite(n)?String.fromCodePoint(n):_;}catch{return _;}}).replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&quot;/gi,'"').replace(/&apos;|&#39;/gi,"'").replace(/&lt;/gi,"<").replace(/&gt;/gi,">");}
+function clean(value=""){return decode(value).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi," ").replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi," ").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim();}
+function tagValue(xml,tag){const wanted=tag.split(":").pop().toLowerCase();const matches=[...xml.matchAll(/<([\w.-]+)(?:\s[^>]*)?>([\s\S]*?)<\/\1\s*>/gi)];const found=matches.find(m=>m[1].split(":").pop().toLowerCase()===wanted);return found?found[2]:"";}
+function attrValue(xml,name){const re=new RegExp("\\b"+name+"=[\\"']([^\\"']+)[\\"']","i");const m=xml.match(re);return m?decode(m[1]):"";}
+function itemLink(item){const tags=[...item.matchAll(/<(?:[\w.-]+:)?link\b([^>]*)>([\s\S]*?)<\/(?:[\w.-]+:)?link\s*>/gi)];for(const t of tags){const href=attrValue(t[1],"href"),rel=attrValue(t[1],"rel");if(href&&(!rel||rel==="alternate"))return href;const v=clean(t[2]);if(v)return v;}const g=clean(tagValue(item,"guid"));return /^https?:\/\//i.test(g)?g:"";}
+function itemImage(item){const media=item.match(/<(?:media:)?(?:thumbnail|content)\b[^>]*>/i);if(media){const u=attrValue(media[0],"url");if(u)return u;}const enclosure=item.match(/<enclosure\b[^>]*>/i);if(enclosure){const u=attrValue(enclosure[0],"url");if(u&&/image/i.test(attrValue(enclosure[0],"type")))return u;}const html=tagValue(item,"description")||tagValue(item,"encoded")||tagValue(item,"content");const img=html.match(/<img\b[^>]*>/i);if(img){const u=attrValue(img[0],"src")||attrValue(img[0],"data-src");if(u)return u;}return"";}
+function categoryOf(v){if(/فوتبال|ورزش|تیم ملی|المپیک|لیگ/.test(v))return"sport";if(/اقتصاد|بورس|دلار|تورم|بازار|نفت|بانک/.test(v))return"economy";if(/فناوری|هوش مصنوعی|اینترنت|موبایل|گوگل|اپل|ربات/.test(v))return"tech";if(/ایران|تهران|ایرانی|مجلس|دولت|وزیر/.test(v))return"iran";return"world";}
+function makeId(v){let h=2166136261;for(let i=0;i<v.length;i++){h^=v.charCodeAt(i);h=Math.imul(h,16777619);}return(h>>>0).toString(36);}
+function safeUrl(v){try{const u=new URL(v);return u.protocol==="https:"||u.protocol==="http:"?u.href:"";}catch{return"";}}
+function hostAllowed(v){try{const h=new URL(v).hostname.toLowerCase();return HOSTS.some(x=>h===x||h.endsWith("."+x));}catch{return false;}}
+async function readFeed(feed){const response=await fetch(feed.url,{headers:{"User-Agent":"Khabarnam/1.1 RSS reader","Accept":"application/rss+xml, application/atom+xml, application/xml, text/xml"},signal:AbortSignal.timeout(10000),cf:{cacheTtl:180,cacheEverything:true}});if(!response.ok)throw new Error(feed.source+": HTTP "+response.status);const xml=await response.text();if(!/<(?:[\w.-]+:)?(?:rss|feed|RDF)\b/i.test(xml))throw new Error(feed.source+": ساختار RSS/Atom ندارد");const entries=[...xml.matchAll(/<(?:[\w.-]+:)?(?:item|entry)(?:\s[^>]*)?>([\s\S]*?)<\/(?:[\w.-]+:)?(?:item|entry)\s*>/gi)];const items=entries.slice(0,40).map(([_,item])=>{const title=clean(tagValue(item,"title"));const description=clean(tagValue(item,"description")||tagValue(item,"summary")||tagValue(item,"encoded")||tagValue(item,"content"));const url=safeUrl(itemLink(item));const publishedAt=clean(tagValue(item,"pubDate")||tagValue(item,"published")||tagValue(item,"updated")||tagValue(item,"date"));const author=clean(tagValue(item,"author")||tagValue(item,"creator"));const image=safeUrl(itemImage(item));return{id:makeId(url||title),title,description:description.slice(0,500),url,image,publishedAt,author,source:feed.source,category:categoryOf(title+" "+description)};}).filter(x=>x.title&&x.url);if(!items.length)throw new Error(feed.source+": خبر معتبر استخراج نشد");return items;}
+function json(data,status=200){return new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"public, max-age=60, s-maxage=180","x-content-type-options":"nosniff"}});}
+function meta(html,key){const escaped=key.replace(/[.*+?^|[\]\\]/g,"\\$&");const patterns=[new RegExp('<meta[^>]+(?:property|name)=["\\']'+escaped+'["\\'][^>]+content=["\\']([^"\\']+)["\\'][^>]*>','i'),new RegExp('<meta[^>]+content=["\\']([^"\\']+)["\\'][^>]+(?:property|name)=["\\']'+escaped+'["\\'][^>]*>','i')];for(const p of patterns){const m=html.match(p);if(m)return decode(m[1]);}return"";}
+function stripHtml(html){return clean(html.replace(/<(script|style|nav|header|footer|aside|form|noscript|svg)\b[^>]*>[\s\S]*?<\/\1>/gi," "));}
+function articleBody(html){const scripts=[...html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)];for(const s of scripts){try{const parsed=JSON.parse(decode(s[1]));const nodes=Array.isArray(parsed)?parsed:[parsed];for(const n of nodes){const body=n.articleBody||(n["@graph"]||[]).map(x=>x.articleBody).find(Boolean);if(body&&String(body).length>300)return stripHtml(String(body));}}catch{}}const candidates=[...html.matchAll(/<(article|main)\b[^>]*>([\s\S]*?)<\/\1>/gi)].map(m=>m[2]);candidates.sort((a,b)=>b.length-a.length);const target=candidates[0]||html;const paragraphs=[...target.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)].map(m=>stripHtml(m[1])).filter(x=>x.length>35);const text=paragraphs.join("\n\n");return(text.length>250?text:stripHtml(target)).slice(0,18000);}
+function authorFrom(html){const value=meta(html,"author")||meta(html,"article:author")||meta(html,"parsely-author");if(value)return value;const m=html.match(/"author"\s*:\s*(\{[\s\S]*?\}|"[^"]+")/i);if(m){try{const a=JSON.parse(m[1]);return typeof a==="string"?a:(a.name||"");}catch{}}return"";}
+function sourceFrom(html,url){const s=meta(html,"og:site_name")||meta(html,"application-name");if(s)return s;try{return new URL(url).hostname.replace(/^www\./,"");}catch{return"منبع اصلی";}}
+async function articleResponse(request,env){const requested=new URL(request.url).searchParams.get("url")||"";const target=safeUrl(requested);if(!target||!hostAllowed(target))return json({error:"دامنه خبر در فهرست منابع مجاز نیست."},400);try{const response=await fetch(target,{headers:{"User-Agent":"Mozilla/5.0 (compatible; Khabarnam/1.1)","Accept":"text/html,application/xhtml+xml"},redirect:"follow",signal:AbortSignal.timeout(14000),cf:{cacheTtl:300,cacheEverything:true}});if(!response.ok)throw new Error("HTTP "+response.status);const html=await response.text();const title=meta(html,"og:title")||meta(html,"twitter:title")||(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)||[])[1]||"خبر";const image=safeUrl(meta(html,"og:image")||meta(html,"twitter:image")||meta(html,"twitter:image:src"));const description=meta(html,"og:description")||meta(html,"description");const text=articleBody(html);if(text.length<80)throw new Error("متن مقاله از صفحه قابل استخراج نبود.");const author=authorFrom(html);const publisher=sourceFrom(html,target);const publishedAt=meta(html,"article:published_time")||meta(html,"datePublished");let summary="";let aiGenerated=false;if(env.AI&&typeof env.AI.run==="function"){try{const result=await env.AI.run("@cf/meta/llama-3.1-8b-instruct",{messages:[{role:"system",content:"تو دبیر تحریریه خبرنام هستی. فقط بر اساس متن ورودی، فارسی روان و بی‌طرف بنویس. هیچ واقعیت، نقل قول، نام یا عددی اضافه نکن. متن را بازنویسی و خلاصه کن، نه اینکه عین متن را کپی کنی. خروجی شامل یک لید کوتاه و 3 تا 5 بند خبری منسجم باشد. اگر بخشی مبهم است حذف کن."},{role:"user",content:"عنوان: "+decode(title)+"\nتوضیح: "+decode(description)+"\nمتن منبع:\n"+text.slice(0,12000)}],max_tokens:900,temperature:0.2});summary=String(result?.response||result?.result?.response||"").trim();aiGenerated=!!summary;}catch{}}if(!summary){const paras=text.split(/\n+/).filter(x=>x.length>55);summary=paras.slice(0,5).join("\n\n").slice(0,2600);}return json({title:clean(title),image,description:clean(description),text:summary,author:clean(author),publisher:clean(publisher),publishedAt,originalUrl:response.url||target,aiGenerated,notice:"بازنویسی و خلاصه خبرنام؛ برای متن و جزئیات کامل به منبع اصلی مراجعه کنید."});}catch(e){return json({error:"دریافت متن خبر ممکن نشد: "+String(e.message||e)},502);}}
+async function newsResponse(){const results=await Promise.allSettled(FEEDS.map(readFeed));const items=results.flatMap(r=>r.status==="fulfilled"?r.value:[]);const unique=[...new Map(items.map(x=>[x.id,x])).values()];unique.sort((a,b)=>(Date.parse(b.publishedAt)||0)-(Date.parse(a.publishedAt)||0));const feedStatus=results.map((r,i)=>({source:FEEDS[i].source,ok:r.status==="fulfilled",count:r.status==="fulfilled"?r.value.length:0,error:r.status==="rejected"?String(r.reason?.message||r.reason):null}));const activeSources=feedStatus.filter(x=>x.ok).map(x=>x.source);const pendingSources=SOURCES.filter(x=>!activeSources.includes(x));const perSource=Object.fromEntries(activeSources.map(s=>[s,unique.filter(x=>x.source===s)]));const balanced=[];let index=0;while(balanced.length<100){let added=false;for(const s of activeSources){const item=perSource[s]?.[index];if(item){balanced.push(item);added=true;if(balanced.length>=100)break;}}if(!added)break;index++;}return json({version:"1.1.0",updatedAt:new Date().toISOString(),totalApprovedSources:SOURCES.length,activeSources,pendingSources,items:balanced,feedStatus},balanced.length?200:503);}
+export default{async fetch(request,env){const url=new URL(request.url);if(url.pathname==="/api/news"){if(request.method!=="GET"&&request.method!=="HEAD")return new Response("Method Not Allowed",{status:405,headers:{allow:"GET, HEAD"}});const response=await newsResponse();return request.method==="HEAD"?new Response(null,{status:response.status,headers:response.headers}):response;}if(url.pathname==="/api/article"){if(request.method!=="GET")return new Response("Method Not Allowed",{status:405,headers:{allow:"GET"}});return articleResponse(request,env);}return env.ASSETS.fetch(request);}};
