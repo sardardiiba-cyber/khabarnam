@@ -8,7 +8,7 @@
   <title>خبرنام | نبض خبر</title>
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="stylesheet" href="/styles.css?v=1.1.5">
+  <link rel="stylesheet" href="/styles.css?v=1.2.0">
 </head>
 <body>
   <header class="topbar">
@@ -18,19 +18,19 @@
   <main class="shell">
     <section class="intro"><div><p class="eyebrow">چه خبر؟</p><h1>دنیا را <span>یک‌جا</span> دنبال کن.</h1><p class="sub">روایت کوتاه و سریع از مهم‌ترین خبرهای روز</p></div><div class="date-chip" id="today"></div></section>
     <section class="search-wrap"><span>⌕</span><input id="searchInput" type="search" placeholder="جست‌وجو در تیتر خبرها..." aria-label="جست‌وجوی خبر"><button id="clearSearch" aria-label="پاک کردن جست‌وجو">×</button></section>
-    <nav class="tabs" id="categoryTabs" aria-label="دسته‌بندی خبرها">
+    <nav class="tabs" id="categoryTabs" aria-label="دسته‌بندی خبرها"><button class="tab featured-tab" data-category="all" data-view="featured">✦ اخبار برگزیده</button>
       <button class="tab active" data-category="all">همه</button><button class="tab" data-category="iran">ایران</button><button class="tab" data-category="world">جهان</button><button class="tab" data-category="tech">فناوری</button><button class="tab" data-category="economy">اقتصاد</button><button class="tab" data-category="sport">ورزش</button>
     </nav>
     <section class="breaking" id="breakingBox"><span class="breaking-tag">خبر فوری</span><div id="breakingText">در حال دریافت آخرین خبرها...</div></section>
-    <section class="section-head"><div><p class="eyebrow">منتخب سردبیر</p><h2 id="feedTitle">تازه‌ترین خبرها</h2></div><button id="refreshBtn" class="refresh-btn">↻ تازه‌سازی</button></section>
+    <section class="ad-slot" aria-label="جایگاه تبلیغات"><span>جایگاه تبلیغات</span><small>فضای رزروشده و غیرمزاحم</small></section><section class="section-head"><div><p class="eyebrow">منتخب سردبیر</p><h2 id="feedTitle">تازه‌ترین خبرها</h2></div><button id="refreshBtn" class="refresh-btn">↻ تازه‌سازی</button></section>
     <div id="status" class="status" role="status">در حال دریافت خبرها…</div>
-    <section id="newsGrid" class="news-grid" aria-live="polite"></section>
+    <section id="newsGrid" class="news-grid" aria-live="polite"></section><button id="loadMoreBtn" class="load-more" hidden>نمایش خبرهای بیشتر</button><section class="ad-slot ad-slot-secondary" aria-label="جایگاه تبلیغات"><span>جایگاه تبلیغات</span><small>تبلیغات احتمالی آینده با برچسب مشخص و بدون مزاحمت</small></section><section class="experimental"><div class="section-head"><div><p class="eyebrow">در حال بررسی</p><h2>آزمایشی</h2></div><span class="experiment-label">برای بررسی شما</span></div><div class="experiment-grid"><article><b>پوشش چندمنبعی یک رویداد</b><p>گروه‌بندی خبرهای هم‌موضوع از رسانه‌های مختلف برای مقایسه روایت‌ها.</p><small>الهام از Full Coverage در Google News</small></article><article><b>تنظیم علایق و منابع</b><p>انتخاب موضوع‌ها و رسانه‌های دلخواه برای ساخت خبرخوان شخصی.</p><small>الهام از شخصی‌سازی Google News و Flipboard</small></article><article><b>نمایش تنوع روایت‌ها</b><p>نمایش رسانه‌هایی که یک رویداد را پوشش داده‌اند، بدون رتبه‌بندی یا برچسب‌گذاری جهت‌دار.</p><small>ایده توسعه‌ای خبرنام</small></article></div></section>
     <div id="emptyState" class="empty" hidden><span>◌</span><h3>خبری پیدا نشد</h3><p>عبارت جست‌وجو یا دسته‌بندی را تغییر بده.</p></div>
-    <section class="sources"><div><span class="source-icon">◎</span><div><strong>وضعیت منابع خبری</strong><p id="sourceStatus">در حال بررسی وضعیت منابع…</p></div></div><span class="source-note">نسخه ۱.۱.۰</span></section>
+    <section class="sources"><div><span class="source-icon">◎</span><div><strong>وضعیت منابع خبری</strong><p id="sourceStatus">در حال بررسی وضعیت منابع…</p></div></div><span class="source-note">نسخه ۱.۲.۰</span></section>
   </main>
   <div id="articlePanel" class="article-panel" hidden><div class="article-dialog"><div id="articleContent"></div></div></div>
-  <nav class="bottom-nav" aria-label="ناوبری اصلی"><button class="nav-item selected" data-view="home"><span>⌂</span>خانه</button><button class="nav-item" data-view="popular"><span>↗</span>پربازدید</button><button class="nav-item" data-view="saved"><span>♡</span>ذخیره‌ها</button></nav>
+  <nav class="bottom-nav" aria-label="ناوبری اصلی"><button class="nav-item selected" data-view="home"><span>⌂</span>خانه</button><button class="nav-item" data-view="featured"><span>✦</span>برگزیده</button><button class="nav-item" data-view="popular"><span>↗</span>پربازدید</button><button class="nav-item" data-view="saved"><span>♡</span>ذخیره‌ها</button></nav>
   <footer>خبرنام · گردآوری خبر، نه بازنشر کامل مطالب</footer>
-  <script src="/app.js?v=1.1.5" defer></script>
+  <script src="/app.js?v=1.2.0" defer></script>
 </body>
 </html>
