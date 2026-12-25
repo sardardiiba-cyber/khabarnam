@@ -43,7 +43,7 @@ function articleBody(html){
  const cleanBody=value=>stripHtml(String(value||"").replace(/<(script|style|noscript|iframe|svg|nav|header|footer|aside|form|button)\b[^>]*>[\s\S]*?<\/\1>/gi," "));
  const candidates=[];
  const add=value=>{const text=cleanBody(value).replace(/[ \t]+/g," ").replace(/\n{3,}/g,"\n\n").trim();if(text.length>=180&&!candidates.includes(text))candidates.push(text);};
- const walk=node=>{if(!node)return;if(Array.isArray(node)){for(const x of node)walk(x);return;}if(typeof node!=="object")return;if(typeof node.articleBody==="string")add(node.articleBody);for(const value of Object.values(node))if(value&&typeof value==="object")walk(value);};
+ const walk=(node,depth=0)=>{if(!node||depth>8)return;if(Array.isArray(node)){for(const x of node)walk(x,depth+1);return;}if(typeof node!=="object")return;if(typeof node.articleBody==="string")add(node.articleBody);for(const key of ["@graph","mainEntity","hasPart","mainEntityOfPage","article"])if(node[key])walk(node[key],depth+1);};
  for(const script of html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)){try{walk(JSON.parse(decode(script[1])));}catch{}}
  const score=value=>{const paragraphs=[...String(value).matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)].map(m=>cleanBody(m[1])).filter(x=>x.length>35&&!/^(تبلیغات|مطالب مرتبط|اخبار مرتبط|نظر شما|دیدگاه|منبع:|عکس:|کد خبر)/.test(x));const text=cleanBody(value);return text.length+Math.min(paragraphs.length,35)*110;};
  let best=candidates.sort((a,b)=>b.length-a.length)[0]||"",bestScore=best.length;
