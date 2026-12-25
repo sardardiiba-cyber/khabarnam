@@ -107,3 +107,5 @@ body.messenger-mode #categoryTabs,body.messenger-mode #breakingBox,body.messenge
 body.messenger-mode .section-head{margin-top:10px}
 body.messenger-mode #refreshBtn{display:none}
 @media(max-width:390px){.messenger-grid{grid-template-columns:1fr}.messenger-card{min-height:84px}}
+
+.messenger-post-list{display:grid;gap:12px;margin:16px 0}.messenger-post{background:var(--card,#182235);border:1px solid var(--border,#344158);border-radius:16px;padding:16px;line-height:1.9}.messenger-post h3{margin:8px 0;font-size:1.05rem}.messenger-post p{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0}.messenger-post a{display:inline-block;margin-top:8px;color:var(--accent,#79b8ff);text-decoration:none}.messenger-channel-status{font-size:.85rem;color:var(--muted,#9ba9bd)}
