@@ -89,8 +89,8 @@ async function newsResponse(request){
   const activeSources=feedStatus.filter(x=>x.ok).map(x=>x.source);
   const pendingSources=SOURCES.filter(x=>!activeSources.includes(x));
   const featured=[...balanced].map(x=>({...x,importanceScore:importanceScore(x)})).filter(x=>x.importanceScore>=3).sort((x,y)=>y.importanceScore-x.importanceScore||(Date.parse(y.publishedAt)||0)-(Date.parse(x.publishedAt)||0)).slice(0,8);
-  snapshot={version:"1.3.101",updatedAt:new Date().toISOString(),totalApprovedSources:SOURCES.length,activeSources,pendingSources,items:balanced,featured,totalItems:balanced.length,feedStatus};
-  try{await caches.default.put(new Request(snapshotUrl.toString()),new Response(JSON.stringify(snapshot),{headers:{"content-type":"application/json; charset=utf-8","cache-control":"public, max-age=45"}}));}catch{}
+  snapshot={version:"1.3.103",updatedAt:new Date().toISOString(),totalApprovedSources:SOURCES.length,activeSources,pendingSources,items:balanced,featured,totalItems:balanced.length,feedStatus};
+  try{await caches.default.put(new Request(snapshotUrl.toString()),new Response(JSON.stringify(snapshot),{headers:{"content-type":"application/json; charset=utf-8","cache-control":"public, max-age=300"}}));}catch{}
  }
  const page=snapshot.items.slice(offset,offset+limit);
  return json({...snapshot,items:page,featured:offset===0?snapshot.featured:[],nextCursor:offset+page.length,hasMore:offset+page.length<snapshot.items.length},page.length?200:503);
