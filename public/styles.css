@@ -117,3 +117,11 @@ body.messenger-mode #refreshBtn{display:none}
 .messenger-post p{margin:0;color:var(--text);font-size:14px;line-height:2.15;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal}
 .messenger-post a{display:inline-flex;margin-top:12px;padding:7px 0;color:var(--accent);font-size:12px;font-weight:700}
 .messenger-channel-status{display:grid;gap:5px;margin:12px 0;color:var(--muted);font-size:11px}
+
+/* Eitaa cards: compact editorial preview with optional post image */
+.messenger-post{width:100%;text-align:right;font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:10px;padding:0;overflow:hidden}
+.messenger-post:active{transform:translateY(1px)}
+.messenger-post-image{display:block;width:100%;max-height:230px;object-fit:cover;background:var(--panel2);border-bottom:1px solid var(--line)}
+.messenger-post-content{padding:0 16px 15px;width:100%}
+.messenger-post-image+.messenger-post-content{padding-top:12px}
+.messenger-read-more{display:inline-block;margin-top:10px;color:var(--accent);font-size:13px;font-weight:800}
