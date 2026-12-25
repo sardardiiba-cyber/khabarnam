@@ -79,3 +79,31 @@
 .news-card.is-read .read-state{display:inline-flex}
 .news-card.is-read .card-meta{gap:8px}
 .news-card.is-read:hover{opacity:.88;filter:none}
+
+/* Messenger and curated-channel hub */
+.bottom-nav{overflow-x:auto;justify-content:space-around;gap:4px;padding-left:6px;padding-right:6px}
+.bottom-nav .nav-item{min-width:0;flex:1 0 0;padding-left:3px;padding-right:3px;white-space:nowrap;font-size:clamp(10px,2.7vw,12px)}
+.bottom-nav .nav-item span{font-size:22px}
+.bottom-nav .messenger-nav{flex:1.35 0 0}
+.messenger-hub{padding:18px 0 30px}
+.messenger-heading{margin:8px 0 20px}
+.messenger-heading h2{margin:5px 0 8px;font-size:clamp(21px,5vw,28px)}
+.messenger-heading>p:last-child{color:var(--muted);line-height:1.9;margin:0}
+.messenger-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.messenger-card{display:flex;align-items:center;gap:11px;min-height:104px;padding:15px 12px;border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--text);text-align:right;cursor:pointer;box-shadow:var(--shadow)}
+.messenger-card:active{transform:scale(.985)}
+.messenger-icon{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:13px;background:var(--panel2);color:var(--accent);font-size:23px}
+.messenger-card-copy{display:grid;gap:5px;min-width:0}
+.messenger-card-copy b{font-size:14px}
+.messenger-card-copy small{color:var(--muted);font-size:11px;line-height:1.65}
+.messenger-arrow{margin-right:auto;color:var(--accent);font-size:20px}
+.messenger-back{border:1px solid var(--line);border-radius:12px;padding:9px 13px;background:var(--panel);color:var(--accent);font:inherit;cursor:pointer}
+.messenger-empty{margin-top:22px;padding:26px 20px;border:1px dashed var(--line);border-radius:20px;background:var(--panel);text-align:center}
+.messenger-empty>span{display:grid;place-items:center;margin:0 auto 12px;width:54px;height:54px;border-radius:16px;background:var(--panel2);font-size:27px;color:var(--accent)}
+.messenger-empty h3{margin:8px 0;font-size:18px}
+.messenger-empty p{color:var(--muted);line-height:2;margin:8px 0}
+.messenger-empty small{display:block;color:var(--green);line-height:1.9;margin-top:12px}
+body.messenger-mode #categoryTabs,body.messenger-mode #breakingBox,body.messenger-mode .ad-slot,body.messenger-mode .display-mode,body.messenger-mode #newsGrid,body.messenger-mode #scrollSentinel,body.messenger-mode #emptyState,body.messenger-mode .experimental,body.messenger-mode #sourceStatus{display:none!important}
+body.messenger-mode .section-head{margin-top:10px}
+body.messenger-mode #refreshBtn{display:none}
+@media(max-width:390px){.messenger-grid{grid-template-columns:1fr}.messenger-card{min-height:84px}}
