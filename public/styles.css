@@ -73,3 +73,9 @@
 .related-item-meta{font-size:11px;color:var(--muted)}
 .related-arrow{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--accent);font-size:18px}
 .related-empty{background:var(--panel2)}
+
+.news-card.is-read{opacity:.68;filter:saturate(.72);background:var(--panel2);border-color:var(--line)}
+.news-card.is-read h3{color:var(--muted)}
+.news-card.is-read .read-state{display:inline-flex}
+.news-card.is-read .card-meta{gap:8px}
+.news-card.is-read:hover{opacity:.88;filter:none}
