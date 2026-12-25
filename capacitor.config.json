@@ -1,0 +1,16 @@
+{
+  "appId": "ir.khabarnam.app",
+  "appName": "خبرنام",
+  "webDir": "www",
+  "server": {
+    "url": "https://khabarnam.sardardiiba.workers.dev",
+    "cleartext": false,
+    "allowNavigation": [
+      "khabarnam.sardardiiba.workers.dev"
+    ]
+  },
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true
+  }
+}
