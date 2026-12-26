@@ -1,7 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
-<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#071a38"/><stop offset="1" stop-color="#123f78"/></linearGradient><linearGradient id="r" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#ff5268"/><stop offset="1" stop-color="#c90032"/></linearGradient></defs>
-<rect width="192" height="192" rx="42" fill="url(#bg)"/>
-<circle cx="92" cy="76" r="52" fill="none" stroke="#69c8ff" stroke-width="3" opacity=".8"/>
-<path d="M40 76h104M92 24c-18 17-26 34-26 52s8 35 26 52M92 24c18 17 26 34 26 52s-8 35-26 52" fill="none" stroke="#69c8ff" stroke-width="2" opacity=".5"/>
-<path d="M23 115 170 95v57H23z" fill="url(#r)"/><path d="M52 48h43v7H60v8h31v7H60v8h35v7H52z" fill="#fff" opacity=".95"/>
-<path d="M24 128q47 13 145-8v32q-72 20-145 1z" fill="url(#r)"/><text x="96" y="146" font-family="sans-serif" font-size="29" font-weight="bold" text-anchor="middle" fill="#fff">خبرنام</text></svg>
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#09213f"/><stop offset="1" stop-color="#123e68"/></linearGradient>
+ <linearGradient id="red" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff526b"/><stop offset="1" stop-color="#d20b39"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#00152c" flood-opacity=".28"/></filter>
+</defs>
+<rect width="192" height="192" rx="44" fill="url(#bg)"/>
+<circle cx="145" cy="48" r="30" fill="#ffffff" opacity=".06"/>
+<path d="M124 38c10-11 25-11 35 0M132 47c6-7 14-7 20 0M140 56c2-2 4-2 6 0" fill="none" stroke="#ff7184" stroke-width="5" stroke-linecap="round"/>
+<g filter="url(#shadow)">
+ <path d="M42 43Q42 35 51 35H119L148 64V146Q148 155 139 155H51Q42 155 42 146Z" fill="#fff"/>
+ <path d="M119 35V57Q119 64 126 64H148" fill="#dce8f4"/>
+ <rect x="57" y="58" width="48" height="10" rx="3" fill="url(#red)"/>
+ <rect x="57" y="80" width="76" height="6" rx="3" fill="#183c60"/>
+ <rect x="57" y="94" width="76" height="6" rx="3" fill="#b5c5d5"/>
+ <rect x="57" y="108" width="30" height="24" rx="4" fill="url(#red)"/>
+ <rect x="94" y="108" width="39" height="6" rx="3" fill="#183c60"/>
+ <rect x="94" y="120" width="39" height="6" rx="3" fill="#b5c5d5"/>
+ <rect x="94" y="132" width="27" height="5" rx="2.5" fill="#b5c5d5"/>
+</g>
+<path d="M25 165H167" stroke="#ff536d" stroke-width="5" stroke-linecap="round"/>
+</svg>
