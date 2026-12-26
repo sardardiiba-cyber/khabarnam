@@ -98,15 +98,15 @@ async function newsResponse(request){
 
 
 const EITAA_CHANNELS=[{username:"irane_bidar",name:"ایران بیدار",url:"https://eitaa.com/irane_bidar"},{username:"bidariymelat",name:"بیداری ملت",url:"https://eitaa.com/bidariymelat"}];
-function eitaaNormalizeDigits(value){return String(value||"").replace(/[۰-۹٠-٩]/g,ch=>String("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩".indexOf(ch)%10));}
-function eitaaEditorialClean(value){return String(value||"").replace(/[\u200B-\u200F\uFEFF]/g,"").replace(/[\u{1F1E6}-\u{1F1FF}\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu," ").replace(/[★☆✦✧◆◇■□●○▪▫►▶➤➜➡⬅️⬇️⬆️]+/gu," ").replace(/(?:لطفا|لطفاً)\s*(?:بازنشر|ارسال|فوروارد)\s*(?:کنید|بفرستید)[.!؟،\s]*/gi," ").replace(/[ \t]+/g," ").replace(/\n{3,}/g,"\n\n").trim();}
-async function eitaaAiEditorial(items,env){
+function normalizeEditorialDigits(value){return String(value||"").replace(/[۰-۹٠-٩]/g,ch=>String("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩".indexOf(ch)%10));}
+function cleanMessengerText(value){return String(value||"").replace(/[\u200B-\u200F\uFEFF]/g,"").replace(/[\u{1F1E6}-\u{1F1FF}\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu," ").replace(/[★☆✦✧◆◇■□●○▪▫►▶➤➜➡⬅️⬇️⬆️]+/gu," ").replace(/(?:لطفا|لطفاً)\s*(?:بازنشر|ارسال|فوروارد)\s*(?:کنید|بفرستید)[.!؟،\s]*/gi," ").replace(/[ \t]+/g," ").replace(/\n{3,}/g,"\n\n").trim();}
+// Shared editorial gate for every messenger adapter. New platform adapters must pass extracted messages here before returning them.\nasync function reviewMessengerMessages(items,env){
  if(!env || !env.AI || typeof env.AI.run!=="function")throw new Error("سرویس هوش مصنوعی در دسترس نیست؛ پیام‌ها بدون بررسی هوشمند منتشر نمی‌شوند.");
  const approved=[];
  for(let offset=0;offset<items.length;offset+=8){
-  const batch=items.slice(offset,offset+8).map((item,index)=>({id:item.id,text:eitaaEditorialClean(item.fullText).slice(0,6000),index}));
+  const batch=items.slice(offset,offset+8).map((item,index)=>({id:item.id,text:cleanMessengerText(item.fullText||item.text||item.description||item.summary).slice(0,6000),platform:item.platform||"messenger",source:item.source||item.channel||item.group||"منبع پیام",index}));
   const result=await env.AI.run("@cf/zai-org/glm-4.7-flash",{messages:[
-   {role:"system",content:"تو دبیر دقیق و سخت‌گیر خبرنام هستی. هر پیام را جداگانه بخوان. فقط اطلاعاتی را نگه دار که صریحاً در همان پیام آمده است. هیچ واقعیت، نام، عدد، تاریخ، مکان، علت یا نقل‌قولی اضافه یا حدس نزن. متن را به فارسی روان و بی‌طرف بازنویسی کن؛ شکلک‌ها، پرچم‌های تزئینی، ستاره‌ها، قاب‌ها، هشتگ‌های بی‌ربط، عبارت‌های تبلیغاتی، درخواست بازنشر، امضاهای تکراری، لینک‌های تزئینی و زوائد قالب‌بندی را حذف کن. اگر ادعایی تأییدنشده است، آن را به خود پیام یا کانال نسبت بده و قطعی جلوه نده. اگر پیام صرفاً تبلیغ، تبریک، دعا، پیام شخصی، تکرار بی‌محتوا یا فاقد اطلاعات قابل استفاده است، publish را false کن. اگر پیام تحلیل یا نظر سیاسی/اجتماعی معنادار دارد، آن را با حفظ لحن انتسابی منتشرپذیر بدان و به‌عنوان واقعیت مستقل ننویس. متن کامل تمیزشده باید وفادار به پیام بماند. عنوان کوتاه و خلاصه ۱ تا ۳ جمله‌ای بنویس. خروجی فقط یک آرایه JSON معتبر باشد و برای هر ورودی دقیقاً یک شیء با همان id و فیلدهای id,publish,title,summary,cleanText برگردان. هیچ متن یا Markdown بیرون JSON ننویس."},
+   {role:"system",content:"تو دبیر دقیق و سخت‌گیر خبرنام هستی و پیام‌ها ممکن است از هر پیام‌رسان، شبکه اجتماعی، کانال، گروه یا منبع متنی دریافت شده باشند. هر پیام را جداگانه و با توجه به platform و source خودش بخوان. فقط اطلاعاتی را نگه دار که صریحاً در همان پیام آمده است. هیچ واقعیت، نام، عدد، تاریخ، مکان، علت یا نقل‌قولی اضافه یا حدس نزن. متن را به فارسی روان و بی‌طرف بازنویسی کن؛ شکلک‌ها و پرچم‌های تزئینی، ستاره‌ها، قاب‌ها، هشتگ‌های بی‌ربط، عبارت‌های تبلیغاتی، درخواست بازنشر، امضاهای تکراری، لینک‌های تزئینی و زوائد قالب‌بندی را حذف کن. نشانه‌ها یا شکلک‌هایی را که بخشی از معنای پیام هستند حذف نکن. اگر ادعایی تأییدنشده است، آن را به همان منبع نسبت بده و قطعی جلوه نده. اگر پیام صرفاً تبلیغ، تبریک، دعا، پیام شخصی، تکرار بی‌محتوا یا فاقد اطلاعات قابل استفاده است، publish را false کن. اگر پیام تحلیل یا نظر معنادار دارد، آن را با حفظ انتساب و لحن اصلی منتشرپذیر بدان و به‌عنوان واقعیت مستقل ننویس. متن کامل تمیزشده باید وفادار به پیام بماند. عنوان کوتاه و خلاصه ۱ تا ۳ جمله‌ای بنویس. خروجی فقط یک آرایه JSON معتبر باشد و برای هر ورودی دقیقاً یک شیء با همان id و فیلدهای id,publish,title,summary,cleanText برگردان. هیچ متن یا Markdown بیرون JSON ننویس."},
    {role:"user",content:JSON.stringify(batch)}
   ],max_completion_tokens:4800,temperature:0,chat_template_kwargs:{enable_thinking:false}});
   let raw=String(result && (result.response || (result.choices && result.choices[0] && result.choices[0].message && result.choices[0].message.content) || (result.result && result.result.response)) || "").trim();
@@ -118,9 +118,9 @@ async function eitaaAiEditorial(items,env){
   for(const input of batch){
    const row=rows.find(x=>x && x.id===input.id);
    if(!row||row.publish!==true)continue;
-   const original=items[offset+input.index],title=eitaaEditorialClean(row.title).slice(0,180),summary=eitaaEditorialClean(row.summary),cleanText=eitaaEditorialClean(row.cleanText);
+   const original=items[offset+input.index],title=cleanMessengerText(row.title).slice(0,180),summary=cleanMessengerText(row.summary),cleanText=cleanMessengerText(row.cleanText);
    if(!title||summary.length<20||cleanText.length<20)continue;
-   const originalNumbers=new Set(eitaaNormalizeDigits(input.text).match(/\d+/g)||[]);
+   const originalNumbers=new Set(normalizeEditorialDigits(input.text).match(/\d+/g)||[]);
    const generatedNumbers=([title,summary,cleanText].join(" ").match(/\d+/g)||[]);
    if(generatedNumbers.some(n=>!originalNumbers.has(n)))continue;
    approved.push({...original,title,summary,description:summary,fullText:cleanText,aiProcessed:true});
@@ -145,7 +145,7 @@ function eitaaPostBlocks(html,username){
  return blocks;
 }
 async function eitaaMessagesResponse(env){
- const key=new Request("https://khabarnam.internal/api/messages/eitaa-v5");try{const hit=await caches.default.match(key);if(hit)return hit;}catch{}
+ const key=new Request("https://khabarnam.internal/api/messages/eitaa-v6");try{const hit=await caches.default.match(key);if(hit)return hit;}catch{}
  const channels=await Promise.all(EITAA_CHANNELS.map(async channel=>{try{
   let pageUrl=channel.url;const visited=new Set(),blocks=[];
   for(let page=0;page<6&&pageUrl;page++){
@@ -162,8 +162,8 @@ async function eitaaMessagesResponse(env){
    pageUrl=next.href;
   }
   if(!blocks.length)throw new Error("ساختار پست‌های عمومی ایتا قابل تشخیص نبود؛ برای جلوگیری از انتشار پیام‌های تکه‌تکه، چیزی منتشر نشد.");
-  const extracted=blocks.slice(0,100).map(post=>{const body=eitaaEditorialClean(post.text),compact=body.replace(/\s+/g," ").trim(),lines=body.split(/\n+/).map(x=>x.trim()).filter(Boolean),title=(lines[0]||compact).slice(0,180),id=post.postId||makeId(channel.username+"|"+compact);return{id:channel.username+"-"+id,title,summary:compact.slice(0,300),description:compact.slice(0,300),fullText:body,image:post.image||"",url:post.postId?"https://eitaa.com/s/"+channel.username+"/"+post.postId:channel.url,source:channel.name,channel:channel.username,platform:"eitaa"};});
-  const items=await eitaaAiEditorial(extracted,env);
+  const extracted=blocks.slice(0,100).map(post=>{const body=cleanMessengerText(post.text),compact=body.replace(/\s+/g," ").trim(),lines=body.split(/\n+/).map(x=>x.trim()).filter(Boolean),title=(lines[0]||compact).slice(0,180),id=post.postId||makeId(channel.username+"|"+compact);return{id:channel.username+"-"+id,title,summary:compact.slice(0,300),description:compact.slice(0,300),fullText:body,image:post.image||"",url:post.postId?"https://eitaa.com/s/"+channel.username+"/"+post.postId:channel.url,source:channel.name,channel:channel.username,platform:"eitaa"};});
+  const items=await reviewMessengerMessages(extracted,env);
   const numeric=items.every(x=>/^\d+$/.test(x.id.slice(channel.username.length+1)));if(numeric)items.sort((a,b)=>Number(b.id.slice(channel.username.length+1))-Number(a.id.slice(channel.username.length+1)));else items.reverse();
   return{name:channel.name,url:channel.url,ok:true,count:items.length,items:items.slice(0,100),error:null};
  }catch(e){return{name:channel.name,url:channel.url,ok:false,count:0,items:[],error:String(e.message||e)};}}));
