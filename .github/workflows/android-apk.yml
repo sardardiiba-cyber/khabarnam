@@ -52,15 +52,17 @@ jobs:
             mkdir -p "android/app/src/main/res/$folder"
             rsvg-convert -w "${sizes[$folder]}" -h "${sizes[$folder]}" public/icon.svg > "android/app/src/main/res/$folder/ic_launcher.png"
             cp "android/app/src/main/res/$folder/ic_launcher.png" "android/app/src/main/res/$folder/ic_launcher_round.png"
-            cp "android/app/src/main/res/$folder/ic_launcher.png" "android/app/src/main/res/$folder/ic_launcher_foreground.png"
+            rsvg-convert -w "${sizes[$folder]}" -h "${sizes[$folder]}" public/icon-foreground.svg > "android/app/src/main/res/$folder/ic_launcher_foreground.png"
           done
           mkdir -p android/app/src/main/res/mipmap-anydpi-v26 android/app/src/main/res/values
-          cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF'
+          for name in ic_launcher ic_launcher_round; do
+            cat > "android/app/src/main/res/mipmap-anydpi-v26/$name.xml" <<'EOF'
           <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
             <background android:drawable="@color/ic_launcher_background"/>
             <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
           </adaptive-icon>
           EOF
+          done
           cat > android/app/src/main/res/values/ic_launcher_background.xml <<'EOF'
           <resources><color name="ic_launcher_background">#09213f</color></resources>
           EOF
