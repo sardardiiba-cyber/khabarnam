@@ -125,3 +125,6 @@ body.messenger-mode #refreshBtn{display:none}
 .messenger-post-content{padding:0 16px 15px;width:100%}
 .messenger-post-image+.messenger-post-content{padding-top:12px}
 .messenger-read-more{display:inline-block;margin-top:10px;color:var(--accent);font-size:13px;font-weight:800}
+
+/* 1.3.110: multi-headline time-ordered breaking ticker */
+.breaking{overflow:hidden;align-items:center}.breaking-track-host{display:block;min-width:0;flex:1;overflow:hidden;direction:ltr}.breaking-marquee{overflow:hidden;width:100%;direction:ltr}.breaking-track{display:flex;align-items:center;gap:34px;width:max-content;white-space:nowrap;animation:khabarnamTicker 75s linear infinite}.breaking-track:hover{animation-play-state:paused}.breaking-headline{display:inline-flex;align-items:center;gap:9px;direction:rtl;color:var(--text);font-size:13px;font-weight:650}.breaking-headline b{display:grid;place-items:center;min-width:21px;height:21px;padding:0 5px;border-radius:7px;background:var(--accent);color:#fff;font-size:10px}.breaking-separator{font-style:normal;color:var(--accent);font-size:10px}.breaking-empty{display:block;direction:rtl;color:var(--muted);font-size:12px}@keyframes khabarnamTicker{from{transform:translateX(0)}to{transform:translateX(-50%)}}@media(prefers-reduced-motion:reduce){.breaking-track{animation:none}}
