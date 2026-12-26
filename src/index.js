@@ -130,7 +130,7 @@ async function newsResponse(request){
   const receivedAt=new Date().toISOString();
   const registered=balanced.map(item=>({...item,receivedAt:item.receivedAt||receivedAt}));
   const orderedByReceipt=[...registered].sort((a,b)=>Date.parse(b.receivedAt)-Date.parse(a.receivedAt));
-  const featured=orderedByReceipt.map(x=>({...x,importanceScore:importanceScore(x)})).filter(x=>x.importanceScore>=3).slice(0,20);
+  const featured=orderedByReceipt.map(x=>({...x,importanceScore:importanceScore(x)})).filter(x=>x.importanceScore>=3).sort((a,b)=>b.importanceScore-a.importanceScore||(Date.parse(b.receivedAt)||0)-(Date.parse(a.receivedAt)||0)).slice(0,20);
   snapshot={version:"1.3.116",updatedAt:receivedAt,totalApprovedSources:SOURCES.length,activeSources,pendingSources,items:orderedByReceipt,featured,totalItems:orderedByReceipt.length,feedStatus};
   try{await caches.default.put(new Request(snapshotUrl.toString()),new Response(JSON.stringify(snapshot),{headers:{"content-type":"application/json; charset=utf-8","cache-control":"public, max-age=300"}}));}catch{}
  }
