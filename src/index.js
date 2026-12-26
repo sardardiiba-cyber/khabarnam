@@ -200,7 +200,7 @@ function cleanMessengerText(value){return String(value||"").replace(/[\u200B-\u2
 function eitaaPlain(html){return decode(String(html||"").replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi," ").replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi," ").replace(/<(?:br|\/p|\/div|\/li|\/h[1-6])\b[^>]*>/gi,"\n").replace(/<[^>]+>/g," ")).replace(/[ \t\f\v]+/g," ").replace(/\n[ \t]+/g,"\n").replace(/\n{3,}/g,"\n\n").trim();}
 function eitaaPostBlocks(html,username){
  const source=decode(String(html||"")),blocks=[];
- const containsVideo=value=>/(?:<video\b|<source\b[^>]*type=["']video\/|data-(?:video|media-type)=["']video|class=["'][^"']*\bvideo\b|type=["']video\/|\.(?:mp4|webm|mov|m4v|m3u8)(?:[?#"']|$))/i.test(String(value||""));
+ const containsVideo=value=>/(?:<video\b|<source\b[^>]*type=["']video\/|data-(?:video|media-type)=["']video|class=["'][^"']*\bvideo\b|type=["']video\/|\.(?:mp4|webm|mov|m4v|m3u8)(?:[?#"']|$)|\b\d{1,2}:\d{2}\s+\d+(?:\.\d+)?\s*[KMG]\s*حجم رسانه بالاست)/i.test(String(value||""));
  const hrefPath=value=>decode(String(value||"")).replace(/^https?:\/\/eitaa\.com/i,"").split(/[?#]/)[0].replace(/\/$/,"");
  const cleanPost=value=>{
   const noPermalink=String(value||"").replace(/<a\b[^>]*href=["']([^"']+)["'][^>]*>[\s\S]*?<\/a\s*>/gi,(whole,href)=>{const parts=hrefPath(href).split("/").filter(Boolean);return parts.length===3&&parts[0]==="s"&&parts[1]===username&&/^\d+$/.test(parts[2])?" ":whole;});
@@ -236,9 +236,9 @@ async function eitaaMessagesResponse(env){
    pageUrl=next.href;
   }
   if(!blocks.length)throw new Error("ساختار پست‌های عمومی ایتا قابل تشخیص نبود؛ برای جلوگیری از انتشار پیام‌های تکه‌تکه، چیزی منتشر نشد.");
-  const extracted=blocks.slice(0,20).map(post=>{const body=cleanMessengerText(post.text),compact=body.replace(/\s+/g," ").trim(),lines=body.split(/\n+/).map(x=>x.trim()).filter(Boolean),title=(lines[0]||compact).slice(0,180),id=post.postId||makeId(channel.username+"|"+compact);return{id:channel.username+"-"+id,title,summary:compact.slice(0,300),description:compact.slice(0,300),fullText:body,image:post.image||"",hasVideo:!!post.hasVideo,url:post.postId?"https://eitaa.com/s/"+channel.username+"/"+post.postId:channel.url,source:channel.name,channel:channel.username,platform:"eitaa"};});
+  const extracted=blocks.slice(0,8).map(post=>{const body=cleanMessengerText(post.text),compact=body.replace(/\s+/g," ").trim(),lines=body.split(/\n+/).map(x=>x.trim()).filter(Boolean),title=(lines[0]||compact).slice(0,180),id=post.postId||makeId(channel.username+"|"+compact);return{id:channel.username+"-"+id,title,summary:compact.slice(0,300),description:compact.slice(0,300),fullText:body,image:post.image||"",hasVideo:!!post.hasVideo,url:post.postId?"https://eitaa.com/s/"+channel.username+"/"+post.postId:channel.url,source:channel.name,channel:channel.username,platform:"eitaa"};});
   const items=await reviewMessengerMessages(extracted,env);
-  const numeric=items.every(x=>/^\d+$/.test(x.id.slice(channel.username.length+1)));if(numeric)items.sort((a,b)=>Number(b.id.slice(channel.username.length+1))-Number(a.id.slice(channel.username.length+1)));else items.reverse();
+  const numeric=items.every(x=>/^\d+$/.test(x.id.slice(channel.username.length+1)));if(numeric)items.sort((a,b)=>Number(b.id.slice(channel.username.length+1))-Number(a.id.slice(channel.username.length+1)));
   return{name:channel.name,url:channel.url,ok:true,count:items.length,items:items.slice(0,100),error:null};
  }catch(e){return{name:channel.name,url:channel.url,ok:false,count:0,items:[],error:String(e.message||e)};}}));
  const seen=new Set(),items=[];for(const c of channels)for(const item of c.items)if(!seen.has(item.id)){seen.add(item.id);items.push(item);}
