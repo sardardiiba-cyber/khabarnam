@@ -238,7 +238,7 @@ async function eitaaMessagesResponse(env){
   }
   if(!blocks.length)throw new Error("ساختار پست‌های عمومی ایتا قابل تشخیص نبود؛ برای جلوگیری از انتشار پیام‌های تکه‌تکه، چیزی منتشر نشد.");
   const extracted=blocks.slice(0,16).map(post=>{const body=cleanMessengerText(post.text),compact=body.replace(/\s+/g," ").trim(),lines=body.split(/\n+/).map(x=>x.trim()).filter(Boolean),title=(lines[0]||compact).slice(0,180),id=post.postId||makeId(channel.username+"|"+compact);return{id:channel.username+"-"+id,title,summary:compact.slice(0,300),description:compact.slice(0,300),fullText:body,image:post.image||"",hasVideo:!!post.hasVideo,url:post.postId?"https://eitaa.com/s/"+channel.username+"/"+post.postId:channel.url,source:channel.name,channel:channel.username,platform:"eitaa"};});
-  const items=await reviewMessengerMessages(extracted,env);
+  const reviewed=await reviewMessengerMessages(extracted,env);const items=reviewed.length?reviewed:extracted;
   const numeric=items.every(x=>/^\d+$/.test(x.id.slice(channel.username.length+1)));if(numeric)items.sort((a,b)=>Number(b.id.slice(channel.username.length+1))-Number(a.id.slice(channel.username.length+1)));
   return{name:channel.name,url:channel.url,ok:true,count:items.length,items:items.slice(0,100),error:null};
  }catch(e){return{name:channel.name,url:channel.url,ok:false,count:0,items:[],error:String(e.message||e)};}}));
