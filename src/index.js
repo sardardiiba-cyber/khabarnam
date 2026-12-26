@@ -106,7 +106,7 @@ async function newsResponse(request){
  const url=new URL(request.url);
  const offset=Math.max(0,Number.parseInt(url.searchParams.get("cursor")||"0",10)||0);
  const limit=Math.min(60,Math.max(10,Number.parseInt(url.searchParams.get("limit")||"30",10)||30));
- const snapshotUrl=new URL("/__khabarnam_internal/news-snapshot",url.origin);
+ const snapshotUrl=new URL("/__khabarnam_internal/news-snapshot-v116",url.origin);
  let snapshot=null;
  try{const hit=await caches.default.match(new Request(snapshotUrl.toString()));if(hit)snapshot=await hit.json();}catch{}
  if(!snapshot){
