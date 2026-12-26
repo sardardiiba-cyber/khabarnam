@@ -102,14 +102,14 @@ function extractVideo(html,pageUrl=""){
 }
 async function extractVideoFromPage(html,pageUrl){
  const direct=extractVideo(html,pageUrl);if(direct)return direct;
- const scripts=[...String(html||"").matchAll(/<script\\b[^>]*src=["']([^"']+)["'][^>]*>/gi)].map(x=>x[1]).filter(x=>/video|player|embed|play/i.test(x)).slice(0,4);
+ const scripts=[...String(html||"").matchAll(/<script\b[^>]*src=["']([^"']+)["'][^>]*>/gi)].map(x=>x[1]).filter(x=>/video|player|embed|play/i.test(x)).slice(0,4);
  for(const src of scripts){try{
   const url=new URL(decode(src),pageUrl);if(url.origin!==new URL(pageUrl).origin)continue;
   const response=await fetch(url.href,{headers:{"User-Agent":"Mozilla/5.0 Khabarnam/1.3.117","Accept":"text/javascript,application/javascript,text/html,*/*"},signal:AbortSignal.timeout(7000)});
   if(!response.ok)continue;const body=await response.text();
   const found=extractVideo(body,pageUrl);if(found)return found;
-  const candidates=[...body.matchAll(/(?:file|src|source|videoUrl|contentUrl)\\s*[:=]\\s*["']([^"']+)["']/gi)];
-  for(const match of candidates){const value=safeVideo(decode(match[1]),pageUrl);if(value&&/\\.(?:mp4|webm|ogg|mov|m4v|m3u8)(?:[?#]|$)/i.test(value))return value;}
+  const candidates=[...body.matchAll(/(?:file|src|source|videoUrl|contentUrl)\s*[:=]\s*["']([^"']+)["']/gi)];
+  for(const match of candidates){const value=safeVideo(decode(match[1]),pageUrl);if(value&&/\.(?:mp4|webm|ogg|mov|m4v|m3u8)(?:[?#]|$)/i.test(value))return value;}
  }catch{}}
  return "";
 }
