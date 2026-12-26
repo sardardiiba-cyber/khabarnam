@@ -7,6 +7,9 @@ on:
       - "package.json"
       - "capacitor.config.json"
       - "www/**"
+      - "src/**"
+      - "public/**"
+      - "wrangler.toml"
       - ".github/workflows/android-apk.yml"
 
 permissions:
@@ -43,6 +46,12 @@ jobs:
           if [ ! -f ~/.android/debug.keystore ]; then
             keytool -genkeypair -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Khabarnam,C=US"
           fi
+      - name: Set Android version from package
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          VERSION_CODE="$(node -e "const [a,b,c]=require('./package.json').version.split('.').map(Number);process.stdout.write(String(a*1000000+b*1000+c))")"
+          sed -i -E "s/versionCode [0-9]+/versionCode $VERSION_CODE/" android/app/build.gradle
+          sed -i -E "s/versionName \"[^\"]+\"/versionName \"$VERSION\"/" android/app/build.gradle
       - name: Apply Khabarnam launcher icon
         run: |
           sudo apt-get update
