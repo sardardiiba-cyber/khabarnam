@@ -39,22 +39,24 @@ function render(){
 }
 function renderBreakingTicker(){
  const node=$("#breakingText");if(!node)return;
- const candidates=Array.isArray(state.featured)?state.featured:[];
- const cleanHeadline=value=>String(value||"")
-  .replace(/[\u200B-\u200F\uFEFF\u2066-\u2069]/g,"")
-  .replace(/^\s*(?:[[({]\s*)?(?:(?:خبر|شماره)\s*)?(?:[#№]\s*)?[0-9۰-۹٠-٩]{1,4}\s*(?:[)\]}.،:：؛;|\-–—]+\s*|\s+)/u,"")
-  .replace(/^\s*(?:خبر\s+)?شماره\s*[0-9۰-۹٠-٩]+\s*[:.)،؛\-–—|]?\s*/u,"")
-  .trim();
+ const candidates=[...(Array.isArray(state.featured)?state.featured:[]),...(Array.isArray(state.items)?state.items:[])];
+ const cleanHeadline=value=>{
+  let title=String(value??"").normalize("NFKC").replace(/[\u200B-\u200F\uFEFF\u2066-\u2069]/g,"").trim();
+  const ordinal=title.match(/^[0-9۰-۹٠-٩]{1,4}/u);
+  if(ordinal&&/^\s/.test(title.slice(ordinal[0].length)))title=title.slice(ordinal[0].length).trim();
+  title=title.replace(/^(?:خبر\s+)?شماره\s*[0-9۰-۹٠-٩]+\s*/u,"").replace(/^[:：،؛.)\]}|–—-]+\s*/u,"").trim();
+  return title;
+ };
  const unique=[...new Map(candidates.filter(x=>x&&x.title).map(x=>{
   const title=cleanHeadline(x.title);
   const key=title.normalize("NFKC").replace(/[\s\p{P}\p{S}]/gu,"").toLowerCase();
   return[key,{...x,displayTitle:title}];
  }).filter(([key])=>key)).values()].slice(0,20);
  if(!unique.length){node.innerHTML='<span class="breaking-empty">در حال حاضر خبر مهمی در دسترس نیست.</span>';return;}
- // Each ticker item contains only its headline text; no ordinal/index badge is rendered.
  const labels=unique.map(x=>'<span class="breaking-headline">'+esc(x.displayTitle||x.title)+'</span>').join('<i class="breaking-separator" aria-hidden="true">◆</i>');
  node.innerHTML='<div class="breaking-marquee"><div class="breaking-track">'+labels+labels+'</div></div>';
-}async function load(append=false){if(state.loadingMore||(!state.hasMore&&append))return;state.loadingMore=true;$("#status").textContent=append?"در حال دریافت خبرهای بعدی…":"در حال دریافت خبرهای تازه…";try{const cursor=append?state.nextCursor:0;const r=await fetch("/api/news?limit=30&cursor="+cursor,{headers:{"Accept":"application/json"},cache:"no-store",signal:AbortSignal.timeout(18000)});if(!r.ok)throw Error("HTTP "+r.status);const data=await r.json();const incoming=Array.isArray(data.items)?data.items:[];state.items=append?[...state.items,...incoming.filter(n=>!state.items.some(old=>old.id===n.id))]:incoming;state.nextCursor=Number.isFinite(Number(data.nextCursor))?Number(data.nextCursor):cursor+incoming.length;state.hasMore=!!data.hasMore&&incoming.length>0;state.retryCount=0;state.retryAt=0;state.featured=append?state.featured:(Array.isArray(data.featured)?data.featured:[]);try{localStorage.setItem("khabarnam:newsCache",JSON.stringify({items:state.items,featured:state.featured,nextCursor:state.nextCursor,hasMore:state.hasMore,savedAt:Date.now()}));}catch{}const active=Array.isArray(data.activeSources)?data.activeSources.length:0,total=Number(data.totalApprovedSources)||active,pending=Array.isArray(data.pendingSources)?data.pendingSources.length:Math.max(0,total-active);$("#sourceStatus").textContent=active+" منبع از "+total+" منبع فعال هستند؛ "+pending+" منبع در انتظار اتصال.";renderBreakingTicker();$("#status").textContent="آخرین دریافت: "+new Date().toLocaleTimeString("fa-IR")+" · "+(data.totalItems||state.items.length)+" خبر در دسترس";render();}catch(e){$("#status").textContent=state.items.length?"اتصال برقرار نشد؛ خبرهای ذخیره‌شده نمایش داده می‌شوند.":"دریافت خبرها ناموفق بود. تلاش دوباره انجام می‌شود…";state.retryAt=Date.now()+5000;if(state.retryCount<2){state.retryCount++;setTimeout(()=>{if(!document.hidden&&Date.now()>=state.retryAt)load(append);},5200);}}finally{state.loadingMore=false;render();if(state.hasMore&&state.view==="home"&&!state.query)setTimeout(maybeLoadMore,180);}}
+}
+async function load(append=false){if(state.loadingMore||(!state.hasMore&&append))return;state.loadingMore=true;$("#status").textContent=append?"در حال دریافت خبرهای بعدی…":"در حال دریافت خبرهای تازه…";try{const cursor=append?state.nextCursor:0;const r=await fetch("/api/news?limit=30&cursor="+cursor,{headers:{"Accept":"application/json"},cache:"no-store",signal:AbortSignal.timeout(18000)});if(!r.ok)throw Error("HTTP "+r.status);const data=await r.json();const incoming=Array.isArray(data.items)?data.items:[];state.items=append?[...state.items,...incoming.filter(n=>!state.items.some(old=>old.id===n.id))]:incoming;state.nextCursor=Number.isFinite(Number(data.nextCursor))?Number(data.nextCursor):cursor+incoming.length;state.hasMore=!!data.hasMore&&incoming.length>0;state.retryCount=0;state.retryAt=0;state.featured=append?state.featured:(Array.isArray(data.featured)?data.featured:[]);try{localStorage.setItem("khabarnam:newsCache",JSON.stringify({items:state.items,featured:state.featured,nextCursor:state.nextCursor,hasMore:state.hasMore,savedAt:Date.now()}));}catch{}const active=Array.isArray(data.activeSources)?data.activeSources.length:0,total=Number(data.totalApprovedSources)||active,pending=Array.isArray(data.pendingSources)?data.pendingSources.length:Math.max(0,total-active);$("#sourceStatus").textContent=active+" منبع از "+total+" منبع فعال هستند؛ "+pending+" منبع در انتظار اتصال.";renderBreakingTicker();$("#status").textContent="آخرین دریافت: "+new Date().toLocaleTimeString("fa-IR")+" · "+(data.totalItems||state.items.length)+" خبر در دسترس";render();}catch(e){$("#status").textContent=state.items.length?"اتصال برقرار نشد؛ خبرهای ذخیره‌شده نمایش داده می‌شوند.":"دریافت خبرها ناموفق بود. تلاش دوباره انجام می‌شود…";state.retryAt=Date.now()+5000;if(state.retryCount<2){state.retryCount++;setTimeout(()=>{if(!document.hidden&&Date.now()>=state.retryAt)load(append);},5200);}}finally{state.loadingMore=false;render();if(state.hasMore&&state.view==="home"&&!state.query)setTimeout(maybeLoadMore,180);}}
 
 function localKey(k){return"khabarnam:"+k;}
 function readLocal(k){try{return JSON.parse(localStorage.getItem(localKey(k))||"{}");}catch{return{};}}
