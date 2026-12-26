@@ -224,7 +224,7 @@ async function eitaaMessagesResponse(env){
   let pageUrl=channel.url;const visited=new Set(),blocks=[];
   for(let page=0;page<3&&pageUrl;page++){
    if(visited.has(pageUrl))break;visited.add(pageUrl);
-   const res=await fetch(pageUrl,{headers:{"User-Agent":"Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/121.0 Mobile Safari/537.36 Khabarnam/1.3.116","Accept":"text/html,application/xhtml+xml","Accept-Language":"fa-IR,fa;q=0.9"},redirect:"follow",signal:AbortSignal.timeout(12000)});
+   const res=await fetch(pageUrl,{headers:{"User-Agent":"Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/121.0 Mobile Safari/537.36 Khabarnam/1.3.117","Accept":"text/html,application/xhtml+xml","Accept-Language":"fa-IR,fa;q=0.9"},redirect:"follow",signal:AbortSignal.timeout(12000)});
    if(!res.ok)throw new Error("HTTP "+res.status);if(new URL(res.url).hostname!=="eitaa.com")throw new Error("redirect خارج از دامنه ایتا");
    const html=await res.text(),found=eitaaPostBlocks(html,channel.username);
    for(const post of found)if(!blocks.some(x=>x.postId&&post.postId?x.postId===post.postId:x.normalized===post.normalized))blocks.push(post);
