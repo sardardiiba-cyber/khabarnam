@@ -51,3 +51,24 @@ Workflow در صورت نبودن هرکدام از Secretها اکنون با �
 - https://khabarnam.sardardiiba.workers.dev/api/health
 
 نسخه و پاسخ سلامت باید با آخرین تغییرات مطابقت داشته باشند. موفقیت Workflow به‌تنهایی جای بررسی پاسخ زنده Worker را نمی‌گیرد.
+
+
+## روش جایگزین بدون API Token (پیشنهادی)
+
+اگر واردکردن API Token در GitHub Secrets مشکل دارد، از اتصال مستقیم Git در خود Cloudflare Workers استفاده کنید. این روش به `CLOUDFLARE_API_TOKEN` و `CLOUDFLARE_ACCOUNT_ID` در GitHub Secrets نیاز ندارد؛ Cloudflare با اپ رسمی GitHub به مخزن متصل می‌شود.
+
+1. وارد داشبورد Cloudflare شوید و به **Workers & Pages** بروید.
+2. Worker موجود با نام دقیق `khabarnam` را باز کنید.
+3. به **Settings → Builds** بروید.
+4. در بخش Git Repository روی **Connect** بزنید.
+5. GitHub را انتخاب و اپ **Cloudflare Workers & Pages** را مجاز کنید.
+6. دسترسی اپ را فقط به مخزن `sardardiiba-cyber/khabarnam` محدود کنید (Only select repositories).
+7. شاخه `main` را انتخاب کنید. ریشه پروژه همان ریشه مخزن است؛ فایل `wrangler.toml` در همان مسیر قرار دارد.
+8. دستور Deploy را `npx wrangler deploy` قرار دهید و تنظیمات را ذخیره کنید.
+9. پس از اتصال، هر commit روی `main` به‌صورت خودکار build و deploy می‌شود.
+
+نام Worker در داشبورد باید دقیقاً `khabarnam` باشد. اتصال را به‌عنوان Worker موجود انجام دهید؛ Worker تازه‌ای با نام دیگر نسازید تا آدرس فعلی تغییر نکند. پس از build، نسخه را از `/version.json` و سلامت سرویس را از `/api/health` بررسی کنید.
+
+مستندات رسمی:
+- https://developers.cloudflare.com/workers/ci-cd/builds/
+- https://developers.cloudflare.com/workers/ci-cd/builds/git-integration/github-integration/
