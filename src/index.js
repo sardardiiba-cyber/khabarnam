@@ -89,9 +89,10 @@ function extractVideo(html,pageUrl=""){
  const metas=[meta(source,"og:video:secure_url"),meta(source,"og:video"),meta(source,"og:video:url"),meta(source,"twitter:player:stream"),meta(source,"twitter:player")];
  for(const value of metas){const url=safeVideo(value,pageUrl);if(url)return url;}
  const patterns=[
-  /<(?:video|source)\b[^>]*(?:src|data-src|data-original)=["']([^"']+)["'][^>]*>/i,
-  /<iframe\b[^>]*(?:src|data-src)=["']([^"']+)["'][^>]*>/i,
-  /<embed\b[^>]*src=["']([^"']+)["'][^>]*>/i,
+  /<(?:video|source)\b[^>]*(?:src|data-src|data-original|data-file|data-video|data-hls)=["']([^"']+)["'][^>]*>/i,
+  /<(?:iframe|embed)\b[^>]*(?:src|data-src|data-url)=["']([^"']+)["'][^>]*>/i,
+  /<(?:div|section)\b[^>]*class=["'][^"']*(?:video|player)[^"']*["'][^>]*(?:data-src|data-url|data-file|data-video|data-hls)=["']([^"']+)["']/i,
+  /["'](?:file|src|source|videoUrl|video_url|hls|mp4)["']\s*:\s*["']([^"']+)["']/i,
   /["'](?:contentUrl|embedUrl|videoUrl|video_url|file)["']\s*:\s*["']([^"']+)["']/i,
   /(?:videoUrl|video_url|playerUrl|player_url)\s*[:=]\s*["']([^"']+)["']/i
  ];
