@@ -32,6 +32,17 @@ jobs:
         run: npm install
       - name: Generate Android project
         run: npx cap add android
+      - name: Restore persistent debug signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: khabarnam-android-debug-signing-v1
+      - name: Create debug signing key if needed
+        run: |
+          mkdir -p ~/.android
+          if [ ! -f ~/.android/debug.keystore ]; then
+            keytool -genkeypair -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Khabarnam,C=US"
+          fi
       - name: Apply Khabarnam launcher icon
         run: |
           sudo apt-get update
@@ -41,7 +52,18 @@ jobs:
             mkdir -p "android/app/src/main/res/$folder"
             rsvg-convert -w "${sizes[$folder]}" -h "${sizes[$folder]}" public/icon.svg > "android/app/src/main/res/$folder/ic_launcher.png"
             cp "android/app/src/main/res/$folder/ic_launcher.png" "android/app/src/main/res/$folder/ic_launcher_round.png"
+            cp "android/app/src/main/res/$folder/ic_launcher.png" "android/app/src/main/res/$folder/ic_launcher_foreground.png"
           done
+          mkdir -p android/app/src/main/res/mipmap-anydpi-v26 android/app/src/main/res/values
+          cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF'
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+            <background android:drawable="@color/ic_launcher_background"/>
+            <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+          </adaptive-icon>
+          EOF
+          cat > android/app/src/main/res/values/ic_launcher_background.xml <<'EOF'
+          <resources><color name="ic_launcher_background">#09213f</color></resources>
+          EOF
       - name: Sync Capacitor
         run: npx cap sync android
       - name: Build debug APK
