@@ -98,6 +98,36 @@ async function newsResponse(request){
 
 
 const EITAA_CHANNELS=[{username:"irane_bidar",name:"ایران بیدار",url:"https://eitaa.com/irane_bidar"},{username:"bidariymelat",name:"بیداری ملت",url:"https://eitaa.com/bidariymelat"}];
+function eitaaNormalizeDigits(value){return String(value||"").replace(/[۰-۹٠-٩]/g,ch=>String("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩".indexOf(ch)%10));}
+function eitaaEditorialClean(value){return String(value||"").replace(/[\u200B-\u200F\uFEFF]/g,"").replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu," ").replace(/[★☆✦✧◆◇■□●○▪▫►▶➤➜➡⬅️⬇️⬆️]+/gu," ").replace(/(?:لطفا|لطفاً)\s*(?:بازنشر|ارسال|فوروارد)\s*(?:کنید|بفرستید)[.!؟،\s]*/gi," ").replace(/[ \t]+/g," ").replace(/\n{3,}/g,"\n\n").trim();}
+async function eitaaAiEditorial(items,env){
+ if(!env || !env.AI || typeof env.AI.run!=="function")throw new Error("سرویس هوش مصنوعی در دسترس نیست؛ پیام‌ها بدون بررسی هوشمند منتشر نمی‌شوند.");
+ const approved=[];
+ for(let offset=0;offset<items.length;offset+=8){
+  const batch=items.slice(offset,offset+8).map((item,index)=>({id:item.id,text:eitaaEditorialClean(item.fullText).slice(0,6000),index}));
+  const result=await env.AI.run("@cf/zai-org/glm-4.7-flash",{messages:[
+   {role:"system",content:"تو دبیر دقیق و سخت‌گیر خبرنام هستی. هر پیام را جداگانه بخوان. فقط اطلاعاتی را نگه دار که صریحاً در همان پیام آمده است. هیچ واقعیت، نام، عدد، تاریخ، مکان، علت یا نقل‌قولی اضافه یا حدس نزن. متن را به فارسی روان و بی‌طرف بازنویسی کن؛ شکلک‌ها، پرچم‌های تزئینی، ستاره‌ها، قاب‌ها، هشتگ‌های بی‌ربط، عبارت‌های تبلیغاتی، درخواست بازنشر، امضاهای تکراری، لینک‌های تزئینی و زوائد قالب‌بندی را حذف کن. اگر ادعایی تأییدنشده است، آن را به خود پیام یا کانال نسبت بده و قطعی جلوه نده. اگر پیام صرفاً تبلیغ، تبریک، دعا، پیام شخصی، تکرار بی‌محتوا یا فاقد اطلاعات قابل استفاده است، publish را false کن. اگر پیام تحلیل یا نظر سیاسی/اجتماعی معنادار دارد، آن را با حفظ لحن انتسابی منتشرپذیر بدان و به‌عنوان واقعیت مستقل ننویس. متن کامل تمیزشده باید وفادار به پیام بماند. عنوان کوتاه و خلاصه ۱ تا ۳ جمله‌ای بنویس. خروجی فقط یک آرایه JSON معتبر باشد و برای هر ورودی دقیقاً یک شیء با همان id و فیلدهای id,publish,title,summary,cleanText برگردان. هیچ متن یا Markdown بیرون JSON ننویس."},
+   {role:"user",content:JSON.stringify(batch)}
+  ],max_completion_tokens:4800,temperature:0,chat_template_kwargs:{enable_thinking:false}});
+  let raw=String(result && (result.response || (result.choices && result.choices[0] && result.choices[0].message && result.choices[0].message.content) || (result.result && result.result.response)) || "").trim();
+  raw=raw.replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/,"");
+  const start=raw.indexOf("["),end=raw.lastIndexOf("]");
+  if(start<0||end<=start)throw new Error("پاسخ ساختاریافته هوش مصنوعی قابل خواندن نبود.");
+  const rows=JSON.parse(raw.slice(start,end+1));
+  if(!Array.isArray(rows))throw new Error("ساختار پاسخ هوش مصنوعی نامعتبر بود.");
+  for(const input of batch){
+   const row=rows.find(x=>x && x.id===input.id);
+   if(!row||row.publish!==true)continue;
+   const original=items[offset+input.index],title=eitaaEditorialClean(row.title).slice(0,180),summary=eitaaEditorialClean(row.summary),cleanText=eitaaEditorialClean(row.cleanText);
+   if(!title||summary.length<20||cleanText.length<20)continue;
+   const originalNumbers=new Set(eitaaNormalizeDigits(input.text).match(/\d+/g)||[]);
+   const generatedNumbers=([title,summary,cleanText].join(" ").match(/\d+/g)||[]);
+   if(generatedNumbers.some(n=>!originalNumbers.has(n)))continue;
+   approved.push({...original,title,summary,description:summary,fullText:cleanText,aiProcessed:true});
+  }
+ }
+ return approved;
+}
 function eitaaPlain(html){return decode(String(html||"").replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi," ").replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi," ").replace(/<(?:br|\/p|\/div|\/li|\/h[1-6])\b[^>]*>/gi,"\n").replace(/<[^>]+>/g," ")).replace(/[ \t\f\v]+/g," ").replace(/\n[ \t]+/g,"\n").replace(/\n{3,}/g,"\n\n").trim();}
 function eitaaPostBlocks(html,username){
  const source=decode(String(html||"")),blocks=[];
@@ -114,8 +144,8 @@ function eitaaPostBlocks(html,username){
  if(!blocks.length){for(const m of source.matchAll(/<article\b[^>]*>([\s\S]*?)<\/article\s*>/gi)){const segment=m[1];let postId="";for(const link of segment.matchAll(/<a\b[^>]*href=["']([^"']+)["'][^>]*>/gi)){const parts=hrefPath(link[1]).split("/").filter(Boolean);if(parts.length===3&&parts[0]==="s"&&parts[1]===username&&/^\d+$/.test(parts[2])){postId=parts[2];break;}}const img=segment.match(/<img\b[^>]*(?:src|data-src|data-original)=["']([^"']+)["'][^>]*>/i);add(segment,postId,img?safeImage(img[1]):"");}}
  return blocks;
 }
-async function eitaaMessagesResponse(){
- const key=new Request("https://khabarnam.internal/api/messages/eitaa-v4");try{const hit=await caches.default.match(key);if(hit)return hit;}catch{}
+async function eitaaMessagesResponse(env){
+ const key=new Request("https://khabarnam.internal/api/messages/eitaa-v5");try{const hit=await caches.default.match(key);if(hit)return hit;}catch{}
  const channels=await Promise.all(EITAA_CHANNELS.map(async channel=>{try{
   let pageUrl=channel.url;const visited=new Set(),blocks=[];
   for(let page=0;page<6&&pageUrl;page++){
@@ -132,7 +162,8 @@ async function eitaaMessagesResponse(){
    pageUrl=next.href;
   }
   if(!blocks.length)throw new Error("ساختار پست‌های عمومی ایتا قابل تشخیص نبود؛ برای جلوگیری از انتشار پیام‌های تکه‌تکه، چیزی منتشر نشد.");
-  const items=blocks.map(post=>{const body=post.text,compact=body.replace(/\s+/g," ").trim(),lines=body.split(/\n+/).map(x=>x.trim()).filter(Boolean),title=(lines[0]||compact).slice(0,180),summary=compact.slice(0,300)+(compact.length>300?"…":""),id=post.postId||makeId(channel.username+"|"+compact);return{id:channel.username+"-"+id,title,summary,description:summary,fullText:body,image:post.image||"",url:post.postId?"https://eitaa.com/s/"+channel.username+"/"+post.postId:channel.url,source:channel.name,channel:channel.username,platform:"eitaa"};});
+  const extracted=blocks.map(post=>{const body=eitaaEditorialClean(post.text),compact=body.replace(/\s+/g," ").trim(),lines=body.split(/\n+/).map(x=>x.trim()).filter(Boolean),title=(lines[0]||compact).slice(0,180),id=post.postId||makeId(channel.username+"|"+compact);return{id:channel.username+"-"+id,title,summary:compact.slice(0,300),description:compact.slice(0,300),fullText:body,image:post.image||"",url:post.postId?"https://eitaa.com/s/"+channel.username+"/"+post.postId:channel.url,source:channel.name,channel:channel.username,platform:"eitaa"};});
+  const items=await eitaaAiEditorial(extracted,env);
   const numeric=items.every(x=>/^\d+$/.test(x.id.slice(channel.username.length+1)));if(numeric)items.sort((a,b)=>Number(b.id.slice(channel.username.length+1))-Number(a.id.slice(channel.username.length+1)));else items.reverse();
   return{name:channel.name,url:channel.url,ok:true,count:items.length,items:items.slice(0,100),error:null};
  }catch(e){return{name:channel.name,url:channel.url,ok:false,count:0,items:[],error:String(e.message||e)};}}));
@@ -154,4 +185,4 @@ async function authApi(request,env,path){if(!env.DB)return json({error:"پایگ
 async function commentsApi(request,env,url){if(!env.DB)return json({error:"سامانه دیدگاه هنوز آماده اتصال نیست."},503);if(request.method==="GET"){const articleId=url.searchParams.get("articleId")||"";const rows=await env.DB.prepare("SELECT id,username,body,created_at FROM comments WHERE article_id=? AND status='approved' ORDER BY created_at DESC LIMIT 100").bind(articleId).all();return json({comments:rows.results||[]});}if(request.method==="POST"){const user=await currentUser(request,env);if(!user)return json({error:"برای ثبت دیدگاه ابتدا وارد حساب کاربری شوید."},401);let body;try{body=await request.json();}catch{return json({error:"درخواست نامعتبر است."},400);}const articleId=String(body.articleId||"").slice(0,100),comment=String(body.body||"").trim();if(!articleId||comment.length<3||comment.length>1200)return json({error:"متن دیدگاه باید بین ۳ تا ۱۲۰۰ نویسه باشد."},400);const id=crypto.randomUUID();await env.DB.prepare("INSERT INTO comments(id,article_id,user_id,username,body,status) VALUES(?,?,?,?,?,'pending')").bind(id,articleId,user.id,user.username,comment).run();return privateJson({ok:true,status:"pending",message:"دیدگاه برای بررسی مدیر ارسال شد."},201);}return json({error:"روش درخواست مجاز نیست."},405);}
 async function adminCommentsApi(request,env,url){if(!env.DB)return json({error:"پایگاه داده مدیریت متصل نیست."},503);const user=await currentUser(request,env);if(!user||user.role!=="admin")return json({error:"دسترسی مدیر لازم است."},403);if(request.method==="GET"){const rows=await env.DB.prepare("SELECT id,article_id,username,body,created_at FROM comments WHERE status='pending' ORDER BY created_at ASC LIMIT 200").all();return privateJson({comments:rows.results||[]});}if(request.method==="PATCH"){let body;try{body=await request.json();}catch{return json({error:"درخواست نامعتبر است."},400);}const id=decodeURIComponent(url.pathname.split("/").pop()||"");const status=body.status==="approved"?"approved":body.status==="rejected"?"rejected":"";if(!id||!status)return json({error:"وضعیت بررسی نامعتبر است."},400);await env.DB.prepare("UPDATE comments SET status=?,reviewed_at=CURRENT_TIMESTAMP,reviewed_by=? WHERE id=? AND status='pending'").bind(status,user.id,id).run();return privateJson({ok:true,status});}return privateJson({error:"روش درخواست مجاز نیست."},405);}
 function clean(value=""){return decode(value).replace(/<(script|style|nav|header|footer|aside|form|noscript|svg)\b[^>]*>[\s\S]*?<\/\1>/gi," ").replace(/<br\s*\/?>/gi,"\n").replace(/<\/(p|div|li|h[1-6]|blockquote)\s*>/gi,"\n\n").replace(/<[^>]*>/g," ").replace(/[ \t\f\v]+/g," ").replace(/\n[ \t]+/g,"\n").replace(/\n{3,}/g,"\n\n").trim();}
-export default{async fetch(request,env){const url=new URL(request.url);if(url.pathname.startsWith("/api/auth/"))return authApi(request,env,url.pathname);if(url.pathname==="/api/comments")return commentsApi(request,env,url);if(url.pathname==="/api/admin/comments"||url.pathname.startsWith("/api/admin/comments/"))return adminCommentsApi(request,env,url);if(url.pathname==="/api/messages/eitaa"){if(request.method!=="GET")return new Response("Method Not Allowed",{status:405});return eitaaMessagesResponse();}if(url.pathname==="/api/news"){if(request.method!=="GET"&&request.method!=="HEAD")return new Response("Method Not Allowed",{status:405,headers:{allow:"GET, HEAD"}});const response=await newsResponse(request);return request.method==="HEAD"?new Response(null,{status:response.status,headers:response.headers}):response;}if(url.pathname==="/api/health"){return json({version:"1.3.111",aiAvailable:!!env.AI,feedCount:FEEDS.length,approvedSourceCount:SOURCES.length,databaseAvailable:!!env.DB});}if(url.pathname==="/api/article"||url.pathname.startsWith("/api/article/")){if(request.method!=="GET")return new Response("Method Not Allowed",{status:405,headers:{allow:"GET"}});return articleResponse(request,env);}if(url.pathname==="/admin"||url.pathname==="/admin/")return env.ASSETS.fetch(new Request(new URL("/admin.html",url),request));return env.ASSETS.fetch(request);}};
+export default{async fetch(request,env){const url=new URL(request.url);if(url.pathname.startsWith("/api/auth/"))return authApi(request,env,url.pathname);if(url.pathname==="/api/comments")return commentsApi(request,env,url);if(url.pathname==="/api/admin/comments"||url.pathname.startsWith("/api/admin/comments/"))return adminCommentsApi(request,env,url);if(url.pathname==="/api/messages/eitaa"){if(request.method!=="GET")return new Response("Method Not Allowed",{status:405});return eitaaMessagesResponse(env);}if(url.pathname==="/api/news"){if(request.method!=="GET"&&request.method!=="HEAD")return new Response("Method Not Allowed",{status:405,headers:{allow:"GET, HEAD"}});const response=await newsResponse(request);return request.method==="HEAD"?new Response(null,{status:response.status,headers:response.headers}):response;}if(url.pathname==="/api/health"){return json({version:"1.3.111",aiAvailable:!!env.AI,feedCount:FEEDS.length,approvedSourceCount:SOURCES.length,databaseAvailable:!!env.DB});}if(url.pathname==="/api/article"||url.pathname.startsWith("/api/article/")){if(request.method!=="GET")return new Response("Method Not Allowed",{status:405,headers:{allow:"GET"}});return articleResponse(request,env);}if(url.pathname==="/admin"||url.pathname==="/admin/")return env.ASSETS.fetch(new Request(new URL("/admin.html",url),request));return env.ASSETS.fetch(request);}};
