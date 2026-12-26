@@ -89,7 +89,7 @@ async function newsResponse(request){
   const activeSources=feedStatus.filter(x=>x.ok).map(x=>x.source);
   const pendingSources=SOURCES.filter(x=>!activeSources.includes(x));
   const featured=[...balanced].map(x=>({...x,importanceScore:importanceScore(x)})).filter(x=>x.importanceScore>=3).sort((x,y)=>y.importanceScore-x.importanceScore||(Date.parse(y.publishedAt)||0)-(Date.parse(x.publishedAt)||0)).slice(0,8);
-  snapshot={version:"1.3.109",updatedAt:new Date().toISOString(),totalApprovedSources:SOURCES.length,activeSources,pendingSources,items:balanced,featured,totalItems:balanced.length,feedStatus};
+  snapshot={version:"1.3.110",updatedAt:new Date().toISOString(),totalApprovedSources:SOURCES.length,activeSources,pendingSources,items:balanced,featured,totalItems:balanced.length,feedStatus};
   try{await caches.default.put(new Request(snapshotUrl.toString()),new Response(JSON.stringify(snapshot),{headers:{"content-type":"application/json; charset=utf-8","cache-control":"public, max-age=300"}}));}catch{}
  }
  const page=snapshot.items.slice(offset,offset+limit);
@@ -100,44 +100,33 @@ async function newsResponse(request){
 const EITAA_CHANNELS=[{username:"irane_bidar",name:"ایران بیدار",url:"https://eitaa.com/irane_bidar"},{username:"bidariymelat",name:"بیداری ملت",url:"https://eitaa.com/bidariymelat"}];
 function eitaaPlain(html){return decode(String(html||"").replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi," ").replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi," ").replace(/<(?:br|\/p|\/div|\/li|\/h[1-6])\b[^>]*>/gi,"\n").replace(/<[^>]+>/g," ")).replace(/[ \t\f\v]+/g," ").replace(/\n[ \t]+/g,"\n").replace(/\n{3,}/g,"\n\n").trim();}
 function eitaaPostBlocks(html,username){
- const source=decode(String(html||"").replace(/&lt;(\/?(?:p|div|br|article|blockquote)\b[^&]*)&gt;/gi,"<$1>"));
- const blocks=[];
- const cleanPost=value=>eitaaPlain(value).replace(/(?:حجم رسانه بالاست|مشاهده در ایتا|نمایش در ایتا|فعلا قابلیت بارگیری به دلیل درخواست زیاد فراهم نیست)/g," ").replace(/^\s*\d{1,2}:\d{2}\s*/gm,"").replace(/^\s*\d+(?:\.\d+)?\s*[KMG]\s*$/gim,"").replace(/\b\d+\s*مشاهده\b/g," ").replace(/[ \t]+/g," ").replace(/\n{3,}/g,"\n\n").trim();
+ const source=decode(String(html||"")),blocks=[];
+ const hrefPath=value=>decode(String(value||"")).replace(/^https?:\/\/eitaa\.com/i,"").split(/[?#]/)[0].replace(/\/$/,"");
+ const cleanPost=value=>{
+  const noPermalink=String(value||"").replace(/<a\b[^>]*href=["']([^"']+)["'][^>]*>[\s\S]*?<\/a\s*>/gi,(whole,href)=>{const parts=hrefPath(href).split("/").filter(Boolean);return parts.length===3&&parts[0]==="s"&&parts[1]===username&&/^\d+$/.test(parts[2])?" ":whole;});
+  return eitaaPlain(noPermalink).replace(/(?:حجم رسانه بالاست|مشاهده در ایتا|نمایش در ایتا|فعلا قابلیت بارگیری به دلیل درخواست زیاد فراهم نیست)/g," ").replace(/^\s*\d{1,2}:\d{2}\s*/gm,"").replace(/^\s*(?:\d+(?:\.\d+)?\s*[KMG]\s*)?\d+\s*مشاهده\s*$/gim,"").replace(/^\s*(?:زمان|حجم رسانه):.*$/gim,"").replace(/[ \t]+/g," ").replace(/\n{3,}/g,"\n\n").trim();
+ };
  const safeImage=value=>{try{const u=new URL(decode(value),"https://eitaa.com");return u.protocol==="https:"&&/(?:eitaa|telegram|cdn|file)/i.test(u.hostname)?u.href:"";}catch{return"";}};
- const add=(value,image="")=>{const text=cleanPost(value);if(!text||text.length<22||/^هدایت شده از\s/i.test(text)||/^(?:irane_bidar|bidariymelat)$/i.test(text)||/^فعلا قابلیت بارگیری/i.test(text)||/^(?:🇮🇷\s*)?(?:ایران بیدار|بیداری ملت)$/i.test(text)||blocks.some(x=>x.text===text))return;blocks.push({text:text.slice(0,5000),image});};
- for(const m of source.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p\s*>/gi)){const near=source.slice(Math.max(0,m.index-1800),Math.min(source.length,m.index+m[0].length+900));const imgs=[...near.matchAll(/<img\b[^>]*(?:src|data-src|data-original)=["']([^"']+)["'][^>]*>/gi)].map(x=>safeImage(x[1])).filter(Boolean);add(m[1],imgs[0]||"");}
- if(!blocks.length){const body=(source.match(/<body\b[^>]*>([\s\S]*?)<\/body\s*>/i)||[])[1]||source;const plain=eitaaPlain(body).replace(/(?:مشاهده در ایتا|نمایش در ایتا|حجم رسانه بالاست)/g,"\n");for(const part of plain.split(/\n{2,}/))add(part);}
+ const add=(value,postId="",image="")=>{let text=cleanPost(value).replace(/^(?:هدایت شده از|فوروارد شده از)\s*[^\n]*\n?/i,"").trim();if(!text||text.length<22||/^(?:irane_bidar|bidariymelat)$/i.test(text)||/^(?:🇮🇷\s*)?(?:ایران بیدار|بیداری ملت)$/i.test(text))return;const normalized=text.replace(/\s+/g," ").trim();if(blocks.some(x=>x.postId&&postId?x.postId===postId:x.normalized===normalized))return;blocks.push({text:text.slice(0,12000),postId,image,normalized});};
+ const anchors=[],profileRe=/<a\b([^>]*?)href=["']([^"']+)["']([^>]*)>([\s\S]*?)<\/a\s*>/gi;
+ for(const m of source.matchAll(profileRe)){const path=hrefPath(m[2]);if(path==="/"+username||path==="/s/"+username)anchors.push({start:m.index,end:m.index+m[0].length});}
+ for(let i=0;i<anchors.length;i++){const segment=source.slice(anchors[i].end,anchors[i+1]?.start??source.length);if(!segment.trim())continue;let postId="";for(const link of segment.matchAll(/<a\b[^>]*href=["']([^"']+)["'][^>]*>/gi)){const parts=hrefPath(link[1]).split("/").filter(Boolean);if(parts.length===3&&parts[0]==="s"&&parts[1]===username&&/^\d+$/.test(parts[2])){postId=parts[2];break;}}const images=[...segment.matchAll(/<img\b[^>]*(?:src|data-src|data-original)=["']([^"']+)["'][^>]*>/gi)].map(x=>safeImage(x[1])).filter(Boolean);add(segment,postId,images[0]||"");}
+ if(!blocks.length){for(const m of source.matchAll(/<article\b[^>]*>([\s\S]*?)<\/article\s*>/gi)){const segment=m[1];let postId="";for(const link of segment.matchAll(/<a\b[^>]*href=["']([^"']+)["'][^>]*>/gi)){const parts=hrefPath(link[1]).split("/").filter(Boolean);if(parts.length===3&&parts[0]==="s"&&parts[1]===username&&/^\d+$/.test(parts[2])){postId=parts[2];break;}}const img=segment.match(/<img\b[^>]*(?:src|data-src|data-original)=["']([^"']+)["'][^>]*>/i);add(segment,postId,img?safeImage(img[1]):"");}}
  return blocks;
 }
 async function eitaaMessagesResponse(){
- const key=new Request("https://khabarnam.internal/api/messages/eitaa-v2");
- try{const hit=await caches.default.match(key);if(hit)return hit;}catch{}
- const channels=await Promise.all(EITAA_CHANNELS.map(async channel=>{
-  try{
-   const res=await fetch(channel.url,{headers:{"User-Agent":"Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/121.0 Mobile Safari/537.36 Khabarnam/1.3.109","Accept":"text/html,application/xhtml+xml","Accept-Language":"fa-IR,fa;q=0.9"},redirect:"follow",signal:AbortSignal.timeout(15000)});
-   if(!res.ok)throw new Error("HTTP "+res.status);
-   if(new URL(res.url).hostname!=="eitaa.com")throw new Error("redirect خارج از دامنه ایتا");
-   const html=await res.text(),links=[];
-   for(const m of html.matchAll(/<a\b[^>]*href=["']([^"']+)["'][^>]*>/gi)){
-    let u;try{u=new URL(m[1],channel.url);}catch{continue;}
-    const match=u.pathname.match(new RegExp("^/(?:s/)?"+channel.username+"/(\\d+)$"));
-    if(match&&!links.some(x=>x.id===match[1]))links.push({id:match[1]});
-   }
-   const blocks=eitaaPostBlocks(html,channel.username);
-   if(!blocks.length)throw new Error("متن پست‌ها از صفحه عمومی ایتا استخراج نشد");
-   const items=blocks.slice(0,35).map((post,i)=>{
-    const body=post.text,lines=body.split(/\n+/).map(x=>x.trim()).filter(Boolean),title=(lines[0]||"مطلب کانال").slice(0,180);
-    const summary=body.replace(/\s+/g," ").slice(0,260)+(body.length>260?"…":"");
-    const postId=links[i]?.id||"",url=postId?"https://eitaa.com/s/"+channel.username+"/"+postId:channel.url;
-    return{id:channel.username+"-"+(postId||String(i)),title,summary,description:summary,fullText:body,image:post.image||"",url,source:channel.name,channel:channel.username,platform:"eitaa"};
-   });
-   return {name:channel.name,url:channel.url,ok:true,count:items.length,items:items.slice(-25).reverse(),error:null};
-  }catch(e){return {name:channel.name,url:channel.url,ok:false,count:0,items:[],error:String(e.message||e)};}
- }));
+ const key=new Request("https://khabarnam.internal/api/messages/eitaa-v3");try{const hit=await caches.default.match(key);if(hit)return hit;}catch{}
+ const channels=await Promise.all(EITAA_CHANNELS.map(async channel=>{try{
+  const res=await fetch(channel.url,{headers:{"User-Agent":"Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/121.0 Mobile Safari/537.36 Khabarnam/1.3.110","Accept":"text/html,application/xhtml+xml","Accept-Language":"fa-IR,fa;q=0.9"},redirect:"follow",signal:AbortSignal.timeout(18000)});
+  if(!res.ok)throw new Error("HTTP "+res.status);if(new URL(res.url).hostname!=="eitaa.com")throw new Error("redirect خارج از دامنه ایتا");
+  const blocks=eitaaPostBlocks(await res.text(),channel.username);if(!blocks.length)throw new Error("ساختار پست‌های عمومی ایتا قابل تشخیص نبود؛ برای جلوگیری از انتشار پیام‌های تکه‌تکه، چیزی منتشر نشد.");
+  const items=blocks.map(post=>{const body=post.text,compact=body.replace(/\s+/g," ").trim(),lines=body.split(/\n+/).map(x=>x.trim()).filter(Boolean),title=(lines[0]||compact).slice(0,180),summary=compact.slice(0,300)+(compact.length>300?"…":""),id=post.postId||makeId(channel.username+"|"+compact);return{id:channel.username+"-"+id,title,summary,description:summary,fullText:body,image:post.image||"",url:post.postId?"https://eitaa.com/s/"+channel.username+"/"+post.postId:channel.url,source:channel.name,channel:channel.username,platform:"eitaa"};});
+  const numeric=items.every(x=>/^\d+$/.test(x.id.slice(channel.username.length+1)));if(numeric)items.sort((a,b)=>Number(b.id.slice(channel.username.length+1))-Number(a.id.slice(channel.username.length+1)));else items.reverse();
+  return{name:channel.name,url:channel.url,ok:true,count:items.length,items:items.slice(0,100),error:null};
+ }catch(e){return{name:channel.name,url:channel.url,ok:false,count:0,items:[],error:String(e.message||e)};}}));
  const seen=new Set(),items=[];for(const c of channels)for(const item of c.items)if(!seen.has(item.id)){seen.add(item.id);items.push(item);}
- const data={platform:"eitaa",channels:channels.map(({items,...c})=>c),items:items.slice(0,50),updatedAt:new Date().toISOString()};
- const response=new Response(JSON.stringify(data),{headers:{"content-type":"application/json; charset=utf-8","cache-control":"public, max-age=30","x-content-type-options":"nosniff"}});
- try{await caches.default.put(key,response.clone());}catch{}return response;
+ const data={platform:"eitaa",channels:channels.map(({items,...c})=>c),items:items.slice(0,200),updatedAt:new Date().toISOString()};
+ const response=new Response(JSON.stringify(data),{headers:{"content-type":"application/json; charset=utf-8","cache-control":"public, max-age=15","x-content-type-options":"nosniff"}});try{await caches.default.put(key,response.clone());}catch{}return response;
 }
 
 const SESSION_COOKIE="kn_session";
@@ -153,4 +142,4 @@ async function authApi(request,env,path){if(!env.DB)return json({error:"پایگ
 async function commentsApi(request,env,url){if(!env.DB)return json({error:"سامانه دیدگاه هنوز آماده اتصال نیست."},503);if(request.method==="GET"){const articleId=url.searchParams.get("articleId")||"";const rows=await env.DB.prepare("SELECT id,username,body,created_at FROM comments WHERE article_id=? AND status='approved' ORDER BY created_at DESC LIMIT 100").bind(articleId).all();return json({comments:rows.results||[]});}if(request.method==="POST"){const user=await currentUser(request,env);if(!user)return json({error:"برای ثبت دیدگاه ابتدا وارد حساب کاربری شوید."},401);let body;try{body=await request.json();}catch{return json({error:"درخواست نامعتبر است."},400);}const articleId=String(body.articleId||"").slice(0,100),comment=String(body.body||"").trim();if(!articleId||comment.length<3||comment.length>1200)return json({error:"متن دیدگاه باید بین ۳ تا ۱۲۰۰ نویسه باشد."},400);const id=crypto.randomUUID();await env.DB.prepare("INSERT INTO comments(id,article_id,user_id,username,body,status) VALUES(?,?,?,?,?,'pending')").bind(id,articleId,user.id,user.username,comment).run();return privateJson({ok:true,status:"pending",message:"دیدگاه برای بررسی مدیر ارسال شد."},201);}return json({error:"روش درخواست مجاز نیست."},405);}
 async function adminCommentsApi(request,env,url){if(!env.DB)return json({error:"پایگاه داده مدیریت متصل نیست."},503);const user=await currentUser(request,env);if(!user||user.role!=="admin")return json({error:"دسترسی مدیر لازم است."},403);if(request.method==="GET"){const rows=await env.DB.prepare("SELECT id,article_id,username,body,created_at FROM comments WHERE status='pending' ORDER BY created_at ASC LIMIT 200").all();return privateJson({comments:rows.results||[]});}if(request.method==="PATCH"){let body;try{body=await request.json();}catch{return json({error:"درخواست نامعتبر است."},400);}const id=decodeURIComponent(url.pathname.split("/").pop()||"");const status=body.status==="approved"?"approved":body.status==="rejected"?"rejected":"";if(!id||!status)return json({error:"وضعیت بررسی نامعتبر است."},400);await env.DB.prepare("UPDATE comments SET status=?,reviewed_at=CURRENT_TIMESTAMP,reviewed_by=? WHERE id=? AND status='pending'").bind(status,user.id,id).run();return privateJson({ok:true,status});}return privateJson({error:"روش درخواست مجاز نیست."},405);}
 function clean(value=""){return decode(value).replace(/<(script|style|nav|header|footer|aside|form|noscript|svg)\b[^>]*>[\s\S]*?<\/\1>/gi," ").replace(/<br\s*\/?>/gi,"\n").replace(/<\/(p|div|li|h[1-6]|blockquote)\s*>/gi,"\n\n").replace(/<[^>]*>/g," ").replace(/[ \t\f\v]+/g," ").replace(/\n[ \t]+/g,"\n").replace(/\n{3,}/g,"\n\n").trim();}
-export default{async fetch(request,env){const url=new URL(request.url);if(url.pathname.startsWith("/api/auth/"))return authApi(request,env,url.pathname);if(url.pathname==="/api/comments")return commentsApi(request,env,url);if(url.pathname==="/api/admin/comments"||url.pathname.startsWith("/api/admin/comments/"))return adminCommentsApi(request,env,url);if(url.pathname==="/api/messages/eitaa"){if(request.method!=="GET")return new Response("Method Not Allowed",{status:405});return eitaaMessagesResponse();}if(url.pathname==="/api/news"){if(request.method!=="GET"&&request.method!=="HEAD")return new Response("Method Not Allowed",{status:405,headers:{allow:"GET, HEAD"}});const response=await newsResponse(request);return request.method==="HEAD"?new Response(null,{status:response.status,headers:response.headers}):response;}if(url.pathname==="/api/health"){return json({version:"1.3.109",aiAvailable:!!env.AI,feedCount:FEEDS.length,approvedSourceCount:SOURCES.length,databaseAvailable:!!env.DB});}if(url.pathname==="/api/article"||url.pathname.startsWith("/api/article/")){if(request.method!=="GET")return new Response("Method Not Allowed",{status:405,headers:{allow:"GET"}});return articleResponse(request,env);}return env.ASSETS.fetch(request);}};
+export default{async fetch(request,env){const url=new URL(request.url);if(url.pathname.startsWith("/api/auth/"))return authApi(request,env,url.pathname);if(url.pathname==="/api/comments")return commentsApi(request,env,url);if(url.pathname==="/api/admin/comments"||url.pathname.startsWith("/api/admin/comments/"))return adminCommentsApi(request,env,url);if(url.pathname==="/api/messages/eitaa"){if(request.method!=="GET")return new Response("Method Not Allowed",{status:405});return eitaaMessagesResponse();}if(url.pathname==="/api/news"){if(request.method!=="GET"&&request.method!=="HEAD")return new Response("Method Not Allowed",{status:405,headers:{allow:"GET, HEAD"}});const response=await newsResponse(request);return request.method==="HEAD"?new Response(null,{status:response.status,headers:response.headers}):response;}if(url.pathname==="/api/health"){return json({version:"1.3.110",aiAvailable:!!env.AI,feedCount:FEEDS.length,approvedSourceCount:SOURCES.length,databaseAvailable:!!env.DB});}if(url.pathname==="/api/article"||url.pathname.startsWith("/api/article/")){if(request.method!=="GET")return new Response("Method Not Allowed",{status:405,headers:{allow:"GET"}});return articleResponse(request,env);}if(url.pathname==="/admin"||url.pathname==="/admin/")return env.ASSETS.fetch(new Request(new URL("/admin.html",url),request));return env.ASSETS.fetch(request);}};
