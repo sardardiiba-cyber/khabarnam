@@ -11,7 +11,7 @@ const messageSections={
  cooking:{title:"آشپزی",subtitle:"دستور پخت، آموزش و نکته‌های آشپزی",icon:"♨"},
  virasty:{title:"ویراستی‌ها",subtitle:"نوشته‌ها و دیدگاه‌های منتخب ویراستی",icon:"✎"}
 };
-async function loadEitaaMessages(){if(state.messageLoading)return;state.messageLoading=true;state.messageError="";renderMessengerHub();try{const r=await fetch("/api/messages/eitaa?refresh="+Date.now(),{cache:"no-store",signal:AbortSignal.timeout(22000)});const d=await r.json();if(!r.ok)throw new Error(d.error||"دریافت مطالب ایتا ناموفق بود");state.messageItems=d.items||[];state.messageChannels=d.channels||[];state.messageFetchedAt=Date.now();if(!state.messageItems.length&&!state.messageChannels.some(c=>c.ok))throw new Error("دریافت از کانال‌ها ممکن نشد");}catch(e){state.messageError=String(e.message||e);}finally{state.messageLoading=false;renderMessengerHub();}}
+async function loadEitaaMessages(){if(state.messageLoading)return;state.messageLoading=true;state.messageError="";renderMessengerHub();try{const r=await fetch("/api/messages/eitaa?refresh="+Date.now(),{cache:"no-store",signal:AbortSignal.timeout(45000)});const d=await r.json();if(!r.ok)throw new Error(d.error||"دریافت مطالب ایتا ناموفق بود");state.messageItems=d.items||[];state.messageChannels=d.channels||[];state.messageFetchedAt=Date.now();if(!state.messageItems.length&&!state.messageChannels.some(c=>c.ok))throw new Error("دریافت از کانال‌ها ممکن نشد");}catch(e){state.messageError=String(e.message||e);}finally{state.messageLoading=false;renderMessengerHub();}}
 function openEitaaArticle(id){
  const item=state.messageItems.find(x=>x.id===id);if(!item)return;
  pushPanel("article");state.read.add(id);try{localStorage.setItem("khabarnam:read",JSON.stringify([...state.read]));}catch{}
