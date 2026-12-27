@@ -30,15 +30,27 @@ function openEitaaArticle(id){
 }
 function renderMessengerHub(){
  const hub=$("#messengerHub");if(!hub)return;
- if(!state.messageType){
-  hub.innerHTML='<div class="messenger-heading"><p class="eyebrow">یک‌جا، بدون جابه‌جایی بین برنامه‌ها</p><h2>پیام‌رسان‌ها و محتوای منتخب</h2><p>بخش موردنظرت را انتخاب کن تا مطالب کانال‌ها و منابع همان بخش را در خبرنام ببینی.</p></div><div class="messenger-grid">'+Object.entries(messageSections).map(([key,item])=>'<button class="messenger-card" type="button" data-message-type="'+key+'"><span class="messenger-icon">'+item.icon+'</span><span class="messenger-card-copy"><b>'+item.title+'</b><small>'+item.subtitle+'</small></span><span class="messenger-arrow">←</span></button>').join("")+'</div>';
-  return;
+ const selected=state.messageType||"all";
+ const tabs=[["all","همه پیام‌ها"],["eitaa","ایتا"],["rubika","روبیکا"],["bale","بله"]];
+ if((selected==="all"||selected==="eitaa")&&!state.messageLoading&&!state.messageError&&(!state.messageItems.length||Date.now()-(state.messageFetchedAt||0)>60000))loadEitaaMessages();
+ const tabsHtml='<div class="messenger-tabs" role="tablist" aria-label="فیلتر پیام‌رسان‌ها">'+tabs.map(([key,label])=>'<button type="button" role="tab" aria-selected="'+(selected===key)+'" class="messenger-tab '+(selected===key?'active':'')+'" data-message-type="'+key+'">'+label+'</button>').join("")+'</div>';
+ let content="";
+ if(selected==="rubika"||selected==="bale"){
+  const label=selected==="rubika"?"روبیکا":"بله";
+  content='<div class="messenger-empty messenger-unavailable"><p>دریافت پیام از '+label+' هنوز به خبرنام متصل نشده است.</p></div>';
+ }else if(state.messageLoading){
+  content='<div class="messenger-empty">در حال دریافت پیام‌ها…</div>';
+ }else if(state.messageError){
+  content='<div class="messenger-empty"><p>'+esc(state.messageError)+'</p><button type="button" data-eitaa-retry>تلاش دوباره</button></div>';
+ }else{
+  const posts=state.messageItems.map(x=>{
+   const icon='<span class="messenger-post-icon messenger-post-icon-eitaa" aria-hidden="true">e</span>';
+   const video=x.hasVideo?'<span class="messenger-video-note">این پیام دارای ویدئو است؛ برای تماشای آن به کانال ایتا مراجعه کنید. <b>↗</b></span>':"";
+   return '<button type="button" class="messenger-post" data-eitaa-open="'+esc(x.id)+'">'+icon+'<span class="messenger-post-content"><span class="messenger-post-top"><b>'+esc(x.source||"کانال ایتا")+'</b><span class="messenger-post-menu" aria-hidden="true">⋮</span></span><strong class="messenger-post-title">'+esc(x.title)+'</strong><span class="messenger-post-summary">'+esc(x.summary||x.description||"برای خواندن متن کامل، این پیام را باز کنید.")+'</span>'+video+'<span class="messenger-post-time">کانال ایتا</span></span></button>';
+  }).join("");
+  content=(state.messageChannels.length?'<div class="messenger-channel-status">'+state.messageChannels.map(c=>'<span>'+esc(c.name)+' · '+(c.ok?c.count+' پیام':'خطا: '+esc(c.error||"دریافت ناموفق"))+'</span>').join("")+'</div>':"")+'<div class="messenger-post-list">'+posts+(posts?"":'<div class="messenger-empty"><p>در حال حاضر پیام قابل‌نمایشی دریافت نشد.</p></div>')+'</div>';
  }
- const item=messageSections[state.messageType];
- if(!item){state.messageType=null;renderMessengerHub();return;}
- if(state.messageType==="eitaa"&&!state.messageLoading&&!state.messageError&&(!state.messageItems.length||Date.now()-(state.messageFetchedAt||0)>60000))loadEitaaMessages();
- const posts=state.messageType==="eitaa"?(state.messageLoading?'<div class="messenger-empty">در حال دریافت مطالب کانال‌ها…</div>':state.messageError?'<div class="messenger-empty"><p>'+esc(state.messageError)+'</p><button data-eitaa-retry>تلاش دوباره</button></div>':('<div class="messenger-channel-status">'+state.messageChannels.map(c=>'<span>'+esc(c.name)+' · '+(c.ok?c.count+' مطلب':'خطا: '+esc(c.error||"دریافت ناموفق"))+'</span>').join('')+'</div><div class="messenger-post-list">'+state.messageItems.map(x=>'<button type="button" class="messenger-post" data-eitaa-open="'+esc(x.id)+'">'+(x.image?'<img class="messenger-post-image" loading="lazy" src="'+esc(x.image)+'" alt="" onerror="this.style.display=\'none\'">':'')+'<div class="messenger-post-content"><div class="messenger-post-meta"><span>'+esc(x.source)+'</span><span>کانال ایتا</span></div>'+(x.hasVideo?'<span class="messenger-video-note">▶ این پیام ویدیو دارد؛ برای تماشای آن به کانال یا پیام اصلی مراجعه کنید.</span>':'')+'<h3>'+esc(x.title)+'</h3><p>'+esc(x.summary||x.description||"برای خواندن متن کامل، این مطلب را باز کنید.")+'</p><span class="messenger-read-more">ادامه مطلب در خبرنام ←</span></div></button>').join('')+(state.messageItems.length?'':'<div class="messenger-empty"><p>در حال حاضر پست قابل‌نمایشی دریافت نشد.</p></div>')+'</div>')):'<div class="messenger-empty"><span>'+item.icon+'</span><h3>آماده اتصال کانال‌ها</h3><p>برای این بخش هنوز کانالی معرفی نشده است.</p></div>';
- hub.innerHTML='<button class="messenger-back" type="button" data-message-back>← بازگشت به پیام‌رسان‌ها</button><div class="messenger-heading"><p class="eyebrow">خبرنام · '+item.title+'</p><h2>'+item.title+'</h2><p>'+item.subtitle+'</p></div>'+posts;
+ hub.innerHTML='<div class="messenger-screen-heading"><span class="messenger-screen-icon">➤</span><h2>پیام‌رسان‌ها</h2><button type="button" class="messenger-screen-refresh" data-eitaa-retry aria-label="تازه‌سازی">↻</button></div>'+tabsHtml+content;
 }
 function render(){
  const messengerMode=state.view==="messages";document.body.classList.toggle("messenger-mode",messengerMode);$("#messengerHub").hidden=!messengerMode;
