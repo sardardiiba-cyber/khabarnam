@@ -150,3 +150,43 @@ body.messenger-mode #refreshBtn{display:none}
 
 /* 1.3.124: remove the numeric badge from breaking-news headlines */
 #breakingBox .breaking-headline b,#breakingBox .breaking-headline .breaking-number,#breakingBox .breaking-headline [data-ordinal]{display:none!important}
+
+
+/* Khabarnam 1.3.130: messenger feed redesigned to match the supplied reference */
+body.messenger-mode .section-head,body.messenger-mode #status{display:none!important}
+body.messenger-mode .shell{padding-top:10px}
+.messenger-hub{padding:0 0 34px}
+.messenger-screen-heading{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:4px 2px 12px;border-bottom:1px solid var(--line)}
+.messenger-screen-heading h2{flex:1;margin:0;font-size:clamp(21px,5vw,27px);font-weight:850}
+.messenger-screen-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:#eef3fb;color:#173b70;font-size:24px}
+.messenger-screen-refresh{width:42px;height:42px;border:0;border-radius:12px;background:transparent;color:var(--text);font-size:29px;cursor:pointer}
+.messenger-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:12px 0 16px}
+.messenger-tab{min-width:0;padding:10px 5px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--text);font:700 12px Vazirmatn, sans-serif;white-space:nowrap;cursor:pointer;box-shadow:0 2px 7px #0000000a}
+.messenger-tab.active{background:#d71920;border-color:#d71920;color:#fff;box-shadow:0 3px 10px #d7192033}
+.messenger-post-list{display:grid;gap:0;margin:0 0 24px}
+.messenger-post{position:relative;display:grid;grid-template-columns:54px minmax(0,1fr);align-items:start;gap:12px;width:100%;min-height:0;padding:14px 7px 15px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;color:var(--text);text-align:right;box-shadow:none;cursor:pointer}
+.messenger-post:active{transform:none;background:var(--panel2)}
+.messenger-post-icon{grid-column:1;grid-row:1;width:50px;height:50px;display:grid;place-items:center;border-radius:13px;font-family:Arial,sans-serif;font-size:36px;font-weight:800;line-height:1}
+.messenger-post-icon-eitaa{background:#ff6b00;color:#fff;font-style:italic}
+.messenger-post-content{grid-column:2;grid-row:1;display:flex;min-width:0;flex-direction:column;gap:3px;padding:0;width:100%;text-align:right}
+.messenger-post-top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:23px}
+.messenger-post-top>b{font-size:14px;font-weight:800;color:var(--text)}
+.messenger-post-menu{font-size:24px;line-height:18px;font-weight:900;color:var(--text)}
+.messenger-post-title{font-size:15px;line-height:1.75;font-weight:800;color:var(--text);overflow-wrap:anywhere}
+.messenger-post-summary{font-size:12px;line-height:1.85;color:var(--text);overflow-wrap:anywhere}
+.messenger-post-time{margin-top:5px;font-size:11px;color:var(--muted)}
+.messenger-post .messenger-video-note{grid-column:1/-1;margin:7px 0 1px;padding:9px 11px;border:1px solid #9bc7ff;border-radius:11px;background:#e6f1ff;color:#0752a2;font-size:12px;line-height:1.8;text-align:center;font-weight:750}
+.messenger-post .messenger-video-note b{font-size:17px}
+.messenger-channel-status{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 8px;font-size:10px}
+.messenger-channel-status span{padding:3px 7px;border-radius:8px;background:var(--panel2)}
+.messenger-unavailable{border-style:solid}
+@media(max-width:600px){
+ body.messenger-mode .shell{padding:8px 14px calc(100px + env(safe-area-inset-bottom))}
+ .messenger-screen-heading{margin-bottom:10px}
+ .messenger-tabs{gap:6px;margin:9px 0 12px}
+ .messenger-tab{padding:9px 3px;font-size:11px;border-radius:13px}
+ .messenger-post{grid-template-columns:50px minmax(0,1fr);gap:10px;padding:13px 3px 14px}
+ .messenger-post-icon{width:48px;height:48px;font-size:34px}
+ .messenger-post-title{font-size:14px}
+ .messenger-post-summary{font-size:12px;line-height:1.8}
+}
