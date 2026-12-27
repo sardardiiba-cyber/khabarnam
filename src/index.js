@@ -126,41 +126,24 @@ async function articleResponse(request,env){const requestUrl=new URL(request.url
 function importanceScore(item){const title=(item.title+" "+(item.description||"")).toLowerCase();let score=0;const rules=[/فوری|فوق.?العاده|هم.?اکنون|لحظاتی پیش/,/حمله|انفجار|زلزله|سیل|آتش.?سوزی|حادثه|ترور|درگذشت|کشته|مفقود/,/رئیس.?جمهور|رهبر|وزیر|مجلس|دولت|انتخابات|مذاکرات|تحریم/,/نرخ ارز|دلار|تورم|بورس|قیمت بنزین|نفت|اقتصاد/,/جنگ|آتش.?بس|موشک|امنیت|بحران/];for(let i=0;i<rules.length;i++)if(rules[i].test(title))score+=[5,4,3,3,4][i];const age=Date.parse(item.receivedAt);if(Number.isFinite(age))score+=Math.max(0,3-(Date.now()-age)/3600000);return score;}
 async function newsResponse(request){
  const url=new URL(request.url);
- const offset=Math.max(0,Number.parseInt(url.searchParams.get("cursor")||"0",10)||0);
- const limit=Math.min(60,Math.max(10,Number.parseInt(url.searchParams.get("limit")||"30",10)||30));
- const snapshotUrl=new URL("/__khabarnam_internal/news-snapshot-v132",url.origin);
+ const batchSize=10;
+ const batchCount=Math.ceil(FEEDS.length/batchSize);
+ const parsed=Number.parseInt(url.searchParams.get("batch")||"0",10);
+ const batch=Number.isFinite(parsed)?Math.max(0,Math.min(batchCount-1,parsed)):0;
+ const forceRefresh=url.searchParams.has("refresh");
+ const snapshotUrl=new URL("/__khabarnam_internal/news-batch-v133-"+batch,url.origin);
  let snapshot=null;
- try{const hit=await caches.default.match(new Request(snapshotUrl.toString()));if(hit)snapshot=await hit.json();}catch{}
+ if(!forceRefresh){try{const hit=await caches.default.match(new Request(snapshotUrl.toString()));if(hit)snapshot=await hit.json();}catch{}}
  if(!snapshot){
-  const results=await Promise.allSettled(FEEDS.map(readSite));
-  const raw=results.flatMap(r=>r.status==="fulfilled"?r.value:[]);
-  const unique=[...new Map(raw.map(x=>[x.id,x])).values()];
-  const seenTitles=new Set();
-  const deduped=unique.filter(x=>{const key=String(x.title||"").normalize("NFKC").replace(/[\s\p{P}\p{S}]/gu,"").toLowerCase();if(!key||seenTitles.has(key))return false;seenTitles.add(key);return true;});
-  const groups=new Map();
-  for(const item of deduped){if(!groups.has(item.source))groups.set(item.source,[]);groups.get(item.source).push(item);}
-  for(const group of groups.values())group.sort((x,y)=>(Date.parse(y.receivedAt)||0)-(Date.parse(x.receivedAt)||0));
-  const sources=[...groups.keys()];
-  const rotation=sources.length?Math.floor(Date.now()/60000)%sources.length:0;
-  const ordered=sources.slice(rotation).concat(sources.slice(0,rotation));
-  const balanced=[];
-  let round=0,remaining=true;
-  while(remaining){remaining=false;for(const source of ordered){const item=groups.get(source)?.[round];if(item){balanced.push(item);remaining=true;}}round++;}
-  const feedStatus=results.map((r,i)=>({source:FEEDS[i].source,ok:r.status==="fulfilled",count:r.status==="fulfilled"?r.value.length:0,error:r.status==="rejected"?String(r.reason?.message||r.reason):null}));
-  const activeSources=feedStatus.filter(x=>x.ok).map(x=>x.source);
-  const pendingSources=SOURCES.filter(x=>!activeSources.includes(x));
-  const receivedAt=new Date().toISOString();
-  const registered=balanced.map(item=>({...item,receivedAt:item.receivedAt||receivedAt}));
-  const receivedTime=item=>{const value=Date.parse(item.receivedAt||"");return Number.isFinite(value)?value:0;};
-  const orderedByPublication=[...registered].sort((a,b)=>{const ap=Date.parse(a.publishedAt||"")||0,bp=Date.parse(b.publishedAt||"")||0;return bp-ap||receivedTime(b)-receivedTime(a);});
-  const featured=orderedByPublication.map(x=>({...x,importanceScore:importanceScore(x)})).sort((a,b)=>b.importanceScore-a.importanceScore||(Date.parse(b.publishedAt||b.receivedAt)||0)-(Date.parse(a.publishedAt||a.receivedAt)||0)).slice(0,20);
-  snapshot={version:"1.3.132",updatedAt:receivedAt,totalApprovedSources:SOURCES.length,activeSources,pendingSources,items:orderedByPublication,featured,totalItems:orderedByPublication.length,feedStatus};
-  try{await caches.default.put(new Request(snapshotUrl.toString()),new Response(JSON.stringify(snapshot),{headers:{"content-type":"application/json; charset=utf-8","cache-control":"public, max-age=300"}}));}catch{}
+  const sites=FEEDS.slice(batch*batchSize,(batch+1)*batchSize);
+  const results=await Promise.allSettled(sites.map(readSite));
+  const items=results.flatMap(result=>result.status==="fulfilled"?result.value:[]);
+  const feedStatus=results.map((result,index)=>({source:sites[index].source,ok:result.status==="fulfilled",count:result.status==="fulfilled"?result.value.length:0,error:result.status==="rejected"?String(result.reason?.message||result.reason):null}));
+  snapshot={version:"1.3.133",batch,batchCount,batchSize,totalApprovedSources:SOURCES.length,items,feedStatus};
+  try{await caches.default.put(new Request(snapshotUrl.toString()),new Response(JSON.stringify(snapshot),{headers:{"content-type":"application/json; charset=utf-8","cache-control":"public, max-age=60, s-maxage=120"}}));}catch{}
  }
- const page=snapshot.items.slice(offset,offset+limit);
- return json({...snapshot,items:page,featured:offset===0?snapshot.featured:[],nextCursor:offset+page.length,hasMore:offset+page.length<snapshot.items.length},page.length?200:503);
+ return json(snapshot,snapshot.items.length||snapshot.feedStatus.some(x=>x.ok)?200:503);
 }
-
 
 const EITAA_CHANNELS=[{username:"irane_bidar",name:"ایران بیدار",url:"https://eitaa.com/irane_bidar"},{username:"bidariymelat",name:"بیداری ملت",url:"https://eitaa.com/bidariymelat"}];
 function normalizeEditorialDigits(value){return String(value||"").replace(/[۰-۹٠-٩]/g,ch=>String("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩".indexOf(ch)%10));}
@@ -265,4 +248,4 @@ async function authApi(request,env,path){if(!env.DB)return json({error:"پایگ
 async function commentsApi(request,env,url){if(!env.DB)return json({error:"سامانه دیدگاه هنوز آماده اتصال نیست."},503);if(request.method==="GET"){const articleId=url.searchParams.get("articleId")||"";const rows=await env.DB.prepare("SELECT id,username,body,created_at FROM comments WHERE article_id=? AND status='approved' ORDER BY created_at DESC LIMIT 100").bind(articleId).all();return json({comments:rows.results||[]});}if(request.method==="POST"){const user=await currentUser(request,env);if(!user)return json({error:"برای ثبت دیدگاه ابتدا وارد حساب کاربری شوید."},401);let body;try{body=await request.json();}catch{return json({error:"درخواست نامعتبر است."},400);}const articleId=String(body.articleId||"").slice(0,100),comment=String(body.body||"").trim();if(!articleId||comment.length<3||comment.length>1200)return json({error:"متن دیدگاه باید بین ۳ تا ۱۲۰۰ نویسه باشد."},400);const id=crypto.randomUUID();await env.DB.prepare("INSERT INTO comments(id,article_id,user_id,username,body,status) VALUES(?,?,?,?,?,'pending')").bind(id,articleId,user.id,user.username,comment).run();return privateJson({ok:true,status:"pending",message:"دیدگاه برای بررسی مدیر ارسال شد."},201);}return json({error:"روش درخواست مجاز نیست."},405);}
 async function adminCommentsApi(request,env,url){if(!env.DB)return json({error:"پایگاه داده مدیریت متصل نیست."},503);const user=await currentUser(request,env);if(!user||user.role!=="admin")return json({error:"دسترسی مدیر لازم است."},403);if(request.method==="GET"){const rows=await env.DB.prepare("SELECT id,article_id,username,body,created_at FROM comments WHERE status='pending' ORDER BY created_at ASC LIMIT 200").all();return privateJson({comments:rows.results||[]});}if(request.method==="PATCH"){let body;try{body=await request.json();}catch{return json({error:"درخواست نامعتبر است."},400);}const id=decodeURIComponent(url.pathname.split("/").pop()||"");const status=body.status==="approved"?"approved":body.status==="rejected"?"rejected":"";if(!id||!status)return json({error:"وضعیت بررسی نامعتبر است."},400);await env.DB.prepare("UPDATE comments SET status=?,reviewed_at=CURRENT_TIMESTAMP,reviewed_by=? WHERE id=? AND status='pending'").bind(status,user.id,id).run();return privateJson({ok:true,status});}return privateJson({error:"روش درخواست مجاز نیست."},405);}
 function clean(value=""){return decode(value).replace(/<(script|style|nav|header|footer|aside|form|noscript|svg)\b[^>]*>[\s\S]*?<\/\1>/gi," ").replace(/<br\s*\/?>/gi,"\n").replace(/<\/(p|div|li|h[1-6]|blockquote)\s*>/gi,"\n\n").replace(/<[^>]*>/g," ").replace(/[ \t\f\v]+/g," ").replace(/\n[ \t]+/g,"\n").replace(/\n{3,}/g,"\n\n").trim();}
-export default{async fetch(request,env){const url=new URL(request.url);if(url.pathname.startsWith("/api/auth/"))return authApi(request,env,url.pathname);if(url.pathname==="/api/comments")return commentsApi(request,env,url);if(url.pathname==="/api/admin/comments"||url.pathname.startsWith("/api/admin/comments/"))return adminCommentsApi(request,env,url);if(url.pathname==="/api/messages/eitaa"){if(request.method!=="GET")return new Response("Method Not Allowed",{status:405});return eitaaMessagesResponse(request,env);}if(url.pathname==="/api/news"){if(request.method!=="GET"&&request.method!=="HEAD")return new Response("Method Not Allowed",{status:405,headers:{allow:"GET, HEAD"}});const response=await newsResponse(request);return request.method==="HEAD"?new Response(null,{status:response.status,headers:response.headers}):response;}if(url.pathname==="/api/health"){return json({version:"1.3.132",aiAvailable:!!env.AI,feedCount:FEEDS.length,approvedSourceCount:SOURCES.length,databaseAvailable:!!env.DB});}if(url.pathname==="/api/article"||url.pathname.startsWith("/api/article/")){if(request.method!=="GET")return new Response("Method Not Allowed",{status:405,headers:{allow:"GET"}});return articleResponse(request,env);}if(url.pathname==="/admin"||url.pathname==="/admin/")return env.ASSETS.fetch(new Request(new URL("/admin.html",url),request));return env.ASSETS.fetch(request);}};
+export default{async fetch(request,env){const url=new URL(request.url);if(url.pathname.startsWith("/api/auth/"))return authApi(request,env,url.pathname);if(url.pathname==="/api/comments")return commentsApi(request,env,url);if(url.pathname==="/api/admin/comments"||url.pathname.startsWith("/api/admin/comments/"))return adminCommentsApi(request,env,url);if(url.pathname==="/api/messages/eitaa"){if(request.method!=="GET")return new Response("Method Not Allowed",{status:405});return eitaaMessagesResponse(request,env);}if(url.pathname==="/api/news"){if(request.method!=="GET"&&request.method!=="HEAD")return new Response("Method Not Allowed",{status:405,headers:{allow:"GET, HEAD"}});const response=await newsResponse(request);return request.method==="HEAD"?new Response(null,{status:response.status,headers:response.headers}):response;}if(url.pathname==="/api/health"){return json({version:"1.3.133",aiAvailable:!!env.AI,feedCount:FEEDS.length,approvedSourceCount:SOURCES.length,databaseAvailable:!!env.DB});}if(url.pathname==="/api/article"||url.pathname.startsWith("/api/article/")){if(request.method!=="GET")return new Response("Method Not Allowed",{status:405,headers:{allow:"GET"}});return articleResponse(request,env);}if(url.pathname==="/admin"||url.pathname==="/admin/")return env.ASSETS.fetch(new Request(new URL("/admin.html",url),request));return env.ASSETS.fetch(request);}};
