@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827"><meta name="description" content="همراه خبرنام؛ پایش سلامت و گزارش وضعیت خبرنام">
+<title>همراه خبرنام</title><link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/companion.css?v=1.3.136">
+</head>
+<body>
+<header><a href="/" class="back">← بازگشت به خبرنام</a><div class="brand">📰 <span>همراه خبرنام</span></div></header>
+<main>
+<section class="hero"><p class="eyebrow">دستیار پایش و بهبود</p><h1>همراه خبرنام</h1><p>وضعیت فنی را با شواهد بررسی کن، ایرادها را ثبت کن و پیشنهادهای تازه را قبل از اضافه‌شدن ارزیابی کن.</p></section>
+<section class="panel">
+<div class="panel-head"><div><h2>بررسی فوری سلامت</h2><p>این بررسی سبک است و برای جلوگیری از فشار اضافی، همه منابع خبری را دوباره فراخوانی نمی‌کند.</p></div><span class="status-dot" id="statusDot"></span></div>
+<button id="runCheck" class="primary">▶ اجرای بررسی فوری</button><p id="checkStatus" class="muted" role="status">هنوز بررسی‌ای اجرا نشده است.</p>
+<div id="results" class="results" aria-live="polite"></div>
+</section>
+<section class="panel">
+<h2>گزارش ایرادها</h2><p>هر ایراد باید همراه با شاهد، شدت، روش بازتولید و نتیجه آزمون ثبت شود. این نسخه هنوز گزارشی را خودکار به سرور ارسال نمی‌کند.</p>
+<label for="issueText">شرح ایراد یا رفتار نادرست</label><textarea id="issueText" rows="4" placeholder="مثلاً: تصویر خبر با محتوای تیتر مطابقت ندارد..."></textarea>
+<label for="issueSeverity">شدت</label><select id="issueSeverity"><option value="medium">متوسط</option><option value="critical">بحرانی</option><option value="high">زیاد</option><option value="low">کم</option></select>
+<button id="saveIssue" class="secondary">ثبت گزارش روی همین دستگاه</button><p id="issueStatus" class="muted"></p><div id="issueList"></div>
+</section>
+<section class="panel">
+<h2>پیشنهاد قابلیت‌های تازه</h2><p>پیشنهادها باید از نرم‌افزارهای خبرخوان واقعی بررسی شوند و همراه تصویر/منبع، فایده، هزینه و محدودیت ارائه شوند. هیچ پیشنهاد تازه‌ای بدون تأیید شما وارد نسخه اصلی نمی‌شود.</p>
+<div class="note">گزارش پیشنهادهای پژوهشی در بازبینی‌های دستیار بیرونی ارائه می‌شود.</div>
+</section>
+<section class="panel safety"><h2>تعهد همراه خبرنام</h2><ul><li>هیچ اصلاحی را بدون شاهد، «حل‌شده» اعلام نمی‌کند.</li><li>نسخه زنده را با نسخه مخزن مقایسه می‌کند.</li><li>به APK و Android دست نمی‌زند.</li><li>BBC و مخزن khabar-agent خارج از محدوده‌اند.</li><li>تغییرات مهم فقط پس از تأیید شما انجام می‌شوند.</li></ul></section>
+</main>
+<footer>همراه خبرنام · ابزار کمکی نسخه PWA</footer>
+<script src="/companion.js?v=1.3.136" defer></script>
+</body></html>
