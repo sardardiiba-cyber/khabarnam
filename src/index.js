@@ -1,4 +1,4 @@
-const APP_VERSION = "1.3.138";
+const APP_VERSION = "1.3.139";
 const SOURCES = ["ایرنا","ایسنا","خبرگزاری مهر","تسنیم","فارس","ایلنا","باشگاه خبرنگاران جوان","خبرگزاری دانشجو","صداوسیما","میزان","برنا","خبرگزاری آنا","ایکنا","شبستان","دفاع‌پرس","خانه ملت","خبرگزاری حوزه","رسا","ابنا","خبرآنلاین","تابناک","عصر ایران","انتخاب","فرارو","همشهری آنلاین","شرق","اعتماد","دنیای اقتصاد","اقتصادنیوز","اقتصادآنلاین","خراسان","جوان","کیهان","مشرق","جهان‌نیوز","الف","آفتاب‌نیوز","جماران","رجانیوز","پارسینه","شانا","ایتنا","دیجیاتو","ورزش سه","فرهیختگان","روزنامه ایران","خبرفوری","آخرین خبر","سازندگی","آرمان امروز"];
 const FEEDS = [
 {url:"https://www.irna.ir",source:"ایرنا"},{url:"https://www.isna.ir",source:"ایسنا"},{url:"https://www.mehrnews.com",source:"خبرگزاری مهر"},{url:"https://www.tasnimnews.ir/fa",source:"تسنیم"},{url:"https://farsnews.ir",source:"فارس"},{url:"https://www.ilna.ir",source:"ایلنا"},{url:"https://www.yjc.ir",source:"باشگاه خبرنگاران جوان"},{url:"https://snn.ir",source:"خبرگزاری دانشجو"},{url:"https://www.iribnews.ir",source:"صداوسیما"},{url:"https://www.mizanonline.ir",source:"میزان"},{url:"https://www.borna.news",source:"برنا"},{url:"https://ana.ir",source:"خبرگزاری آنا"},{url:"https://iqna.ir",source:"ایکنا"},{url:"https://www.shabestan.news",source:"شبستان"},{url:"https://defapress.ir",source:"دفاع‌پرس"},{url:"https://www.icana.ir",source:"خانه ملت"},{url:"https://hawzahnews.com",source:"خبرگزاری حوزه"},{url:"https://rasanews.ir",source:"رسا"},{url:"https://www.abna24.com",source:"ابنا"},{url:"https://www.khabaronline.ir",source:"خبرآنلاین"},{url:"https://www.tabnak.ir",source:"تابناک"},{url:"https://www.asriran.com",source:"عصر ایران"},{url:"https://www.entekhab.ir",source:"انتخاب"},{url:"https://fararu.com",source:"فرارو"},{url:"https://hamshahrionline.ir",source:"همشهری آنلاین"},{url:"https://www.sharghdaily.com",source:"شرق"},{url:"https://www.etemadonline.com",source:"اعتماد"},{url:"https://donya-e-eqtesad.com",source:"دنیای اقتصاد"},{url:"https://www.eghtesadnews.com",source:"اقتصادنیوز"},{url:"https://www.eghtesadonline.com",source:"اقتصادآنلاین"},{url:"https://www.khorasannews.com",source:"خراسان"},{url:"https://www.javanonline.ir",source:"جوان"},{url:"https://kayhan.ir",source:"کیهان"},{url:"https://www.mashreghnews.ir",source:"مشرق"},{url:"https://www.jahannews.com",source:"جهان‌نیوز"},{url:"https://www.alef.ir",source:"الف"},{url:"https://www.aftabnews.ir",source:"آفتاب‌نیوز"},{url:"https://www.jamaran.news",source:"جماران"},{url:"https://www.rajanews.com",source:"رجانیوز"},{url:"https://www.parsine.com",source:"پارسینه"},{url:"https://www.shana.ir",source:"شانا"},{url:"https://www.itna.ir",source:"ایتنا"},{url:"https://digiato.com",source:"دیجیاتو"},{url:"https://www.varzesh3.com",source:"ورزش سه"},{url:"https://farhikhtegandaily.com",source:"فرهیختگان"},{url:"https://www.iran-newspaper.com",source:"روزنامه ایران"},{url:"https://www.khabarfoori.com",source:"خبرفوری"},{url:"https://www.akharinkhabar.ir",source:"آخرین خبر"},{url:"https://www.sazandeginews.com",source:"سازندگی"},{url:"https://www.armanmeli.ir",source:"آرمان امروز"}];
@@ -181,16 +181,9 @@ async function reviewMessengerMessages(items,env){
    const original=items[offset+input.index],matches=rows.filter(x=>x&&x.id===input.id);
    if(matches.length!==1||seenIds.has(input.id))continue;
    seenIds.add(input.id);const row=matches[0];if(row.publish!==true)continue;
-   const title=cleanMessengerText(row.title).slice(0,180),summary=cleanMessengerText(row.summary),cleanText=cleanMessengerText(row.cleanText);
-   const originalNumbers=new Set(normalizeEditorialDigits(input.text).match(/\d+/g)||[]);
-   const generatedNumbers=([title,summary,cleanText].join(" ").match(/\d+/g)||[]);
-   if(!title||summary.length<12||cleanText.length<12||title.length>input.text.length||summary.length>input.text.length||cleanText.length>input.text.length||generatedNumbers.some(n=>!originalNumbers.has(n)))continue;
-   const sourceWords=new Set(input.text.toLowerCase().replace(/[يى]/g,"ی").replace(/[ك]/g,"ک").match(/[\p{L}\p{N}]{3,}/gu)||[]);
-   const outputWords=(title+" "+summary+" "+cleanText).toLowerCase().replace(/[يى]/g,"ی").replace(/[ك]/g,"ک").match(/[\p{L}\p{N}]{3,}/gu)||[];
-   const meaningful=[...new Set(outputWords)];
-   const grounded=meaningful.filter(word=>sourceWords.has(word)||[...sourceWords].some(source=>source.length>=4&&word.length>=4&&(source.startsWith(word)||word.startsWith(source))));
-   if(meaningful.length&&grounded.length/meaningful.length<0.35)continue;
-   approved.push({...original,title,summary,description:summary,fullText:cleanText,aiProcessed:true});
+   // AI is a moderation gate only. Keep the extracted Eitaa text unchanged so a rewrite cannot alter facts.
+   if(!original||!cleanMessengerText(original.fullText||original.text||""))continue;
+   approved.push({...original,title:cleanMessengerText(original.title).slice(0,180),summary:cleanMessengerText(original.summary||original.description),description:cleanMessengerText(original.summary||original.description),fullText:cleanMessengerText(original.fullText||original.text),aiProcessed:true});
   }
  }
  return approved;
@@ -218,7 +211,7 @@ function eitaaPostBlocks(html,username){
 }
 async function eitaaMessagesResponse(request,env){
  const forceRefresh=new URL(request.url).searchParams.has("refresh");
- const key=new Request("https://khabarnam.internal/api/messages/eitaa-v12");if(!forceRefresh){try{const hit=await caches.default.match(key);if(hit)return hit;}catch{}}
+ const key=new Request("https://khabarnam.internal/api/messages/eitaa-v13");if(!forceRefresh){try{const hit=await caches.default.match(key);if(hit)return hit;}catch{}}
  const channels=await Promise.all(EITAA_CHANNELS.map(async channel=>{try{
   let pageUrl=channel.url;const visited=new Set(),blocks=[];
   for(let page=0;page<3&&pageUrl;page++){
