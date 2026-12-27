@@ -1,16 +1,8 @@
 name: Build Khabarnam Android APK
 
+# Android builds are manual-only. PWA/Worker changes must never trigger APK builds.
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - "package.json"
-      - "capacitor.config.json"
-      - "www/**"
-      - "src/**"
-      - "public/**"
-      - "wrangler.toml"
-      - ".github/workflows/android-apk.yml"
 
 permissions:
   contents: read
