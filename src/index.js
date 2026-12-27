@@ -157,7 +157,8 @@ async function newsResponse(request){
 const EITAA_CHANNELS=[{username:"irane_bidar",name:"ایران بیدار",url:"https://eitaa.com/irane_bidar"},{username:"bidariymelat",name:"بیداری ملت",url:"https://eitaa.com/bidariymelat"}];
 function normalizeEditorialDigits(value){return String(value||"").replace(/[۰-۹٠-٩]/g,ch=>String("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩".indexOf(ch)%10));}
 function cleanMessengerText(value){return String(value||"").replace(/[\u200B-\u200F\uFEFF]/g,"").replace(/[\u{1F1E6}-\u{1F1FF}\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu," ").replace(/[★☆✦✧◆◇■□●○▪▫►▶➤➜➡⬅️⬇️⬆️]+/gu," ").replace(/(?:لطفا|لطفاً)\s*(?:بازنشر|ارسال|فوروارد)\s*(?:کنید|بفرستید)[.!؟،\s]*/gi," ").replace(/[ \t]+/g," ").replace(/\n{3,}/g,"\n\n").trim();}
-// Shared editorial gate for every messenger adapter. New platform adapters must pass extracted messages here before returning them.\nasync function reviewMessengerMessages(items,env){
+// Shared editorial gate for every messenger adapter. New platform adapters must pass extracted messages here before returning them.
+async function reviewMessengerMessages(items,env){
  const approved=[];
  for(let offset=0;offset<items.length;offset+=8){
   const batch=items.slice(offset,offset+8).map((item,index)=>({id:item.id,text:cleanMessengerText(item.fullText||item.text||item.description||item.summary).slice(0,6000),platform:item.platform||"messenger",source:item.source||item.channel||item.group||"منبع پیام",index}));
