@@ -1,6 +1,6 @@
 {
   "name": "Khabarnam",
-  "version": "1.3.136",
+  "version": "1.3.137",
   "status": "active",
   "platform": "Cloudflare Workers"
 }
