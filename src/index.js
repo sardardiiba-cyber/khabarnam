@@ -30,7 +30,15 @@ async function readSite(site){
  const html=await response.text();if(!/<html\b|<!doctype\s+html/i.test(html))throw new Error(site.source+": صفحه HTML معتبر نیست");
  const anchors=[...html.matchAll(/<a\b([^>]*)href\s*=\s*(["'])(.*?)\2([^>]*)>([\s\S]*?)<\/a\s*>/gi)],found=[],seen=new Set(),base=new URL(response.url||site.url);
  const excluded=/(?:^|\/)(?:tag|tags|category|categories|author|authors|search|login|register|contact|about|advert|ads|privacy|terms|page|amp)(?:\/|$)/i,adText=/تبلیغ|آگهی|اسپانسر|حامی مالی|تبلیغات|رپورتاژ|advert|sponsor|promoted/i;
- const titleFrom=v=>clean(String(v||"").replace(/<(script|style|svg|noscript)\b[^>]*>[\s\S]*?<\/\1>/gi," ")).replace(/\s+/g," ").trim();
+ const titleFrom=v=>{
+  let source=String(v||"").replace(/<(script|style|svg|noscript|time|button)\b[^>]*>[\s\S]*?<\/\1>/gi," ");
+  source=source.replace(/<(?:span|div|small)\b[^>]*class=["'][^"']*(?:date|time|meta|comment|view|author|category|status|badge|count|publish)[^"']*["'][^>]*>[\s\S]*?<\/(?:span|div|small)\s*>/gi," ");
+  const heading=source.match(/<(?:h1|h2|h3)\b[^>]*>([\s\S]*?)<\/(?:h1|h2|h3)\s*>/i)||source.match(/<(?:span|div)\b[^>]*itemprop=["']headline["'][^>]*>([\s\S]*?)<\/(?:span|div)\s*>/i);
+  let title=clean(heading?heading[1]:source).replace(/\s+/g," ").trim();
+  title=title.replace(/\s*[،,|·]\s*(?:گروه\s+(?:سیاسی|اقتصادی|اجتماعی|بین.?الملل)[^،|·]{0,50}[،,|·]\s*)?[۰-۹0-9]{1,2}\s+[آ-ی]+\s+[۰-۹0-9]{4}[\s\S]*$/u,"");
+  title=title.replace(/\s*[،,|·]\s*(?:نظر|دیدگاه|در صف انتشار|تکراری|غیرقابل انتشار)[\s\S]*$/u,"").trim();
+  return title;
+ };
  for(const m of anchors){
   let link;try{link=new URL(decode(m[3]),base);}catch{continue;}
   if(!/^https?:$/.test(link.protocol)||!hostAllowed(link.href)||link.hostname!==base.hostname)continue;
@@ -44,13 +52,13 @@ async function readSite(site){
   if(cardStart>=0){cardEnd=html.indexOf("</article>",at);if(cardEnd<0||cardEnd-at>10000)cardStart=-1;}
   if(cardStart<0){cardStart=Math.max(0,at-1100);cardEnd=Math.min(html.length,at+1800);}else cardEnd+=10;
   const card=html.slice(cardStart,cardEnd);if(adText.test(card.slice(0,450))&&/advert|sponsor|تبلیغ|آگهی|رپورتاژ/i.test(card.slice(0,450)))continue;
-  const img=card.match(/<img\b[^>]*>/i);let image="";
-  if(img){const tag=img[0],candidate=attrValue(tag,"data-src")||attrValue(tag,"data-original")||attrValue(tag,"src")||attrValue(tag,"srcset").split(",")[0].trim().split(/\s+/)[0];try{image=safeUrl(new URL(decode(candidate),base).href);}catch{}}
+  const anchorImage=(m[5]||"").match(/<img\b[^>]*>/i),cardImage=card.match(/<img\b[^>]*>/i),img=anchorImage||cardImage;let image="";
+  if(img){const tag=img[0],candidate=attrValue(tag,"data-src")||attrValue(tag,"data-original")||attrValue(tag,"data-lazy-src")||attrValue(tag,"src")||attrValue(tag,"srcset").split(",")[0].trim().split(/\s+/)[0];try{image=safeUrl(new URL(decode(candidate),base).href);}catch{}}
   let publishedAt="";const time=card.match(/<time\b[^>]*datetime=["']([^"']+)["'][^>]*>/i)||card.match(/(?:data-date|data-published|datetime)=["']([^"']+)["']/i);
   if(time&&Number.isFinite(Date.parse(decode(time[1]))))publishedAt=new Date(Date.parse(decode(time[1]))).toISOString();
   if(!publishedAt){const date=card.match(/["'](?:datePublished|published_time|dateCreated)["']\s*:\s*["']([^"']+)["']/i);if(date&&Number.isFinite(Date.parse(date[1])))publishedAt=new Date(Date.parse(date[1])).toISOString();}
-  let video="";const v=card.match(/<(?:video|source)\b[^>]*(?:src|data-src)=["']([^"']+)["'][^>]*>/i);if(v){try{video=safeUrl(new URL(decode(v[1]),base).href);}catch{}}
-  seen.add(href);found.push({id:makeId(href),title:title.replace(/\s+/g," ").trim(),description:"",url:href,image,video,publishedAt,receivedAt:new Date().toISOString(),author:"",source:site.source,category:categoryOf(title)});
+  let video=extractVideo(card,base.href);if(!video){const v=card.match(/<(?:video|source|iframe)\b[^>]*(?:src|data-src|data-url|data-hls)=["']([^"']+)["'][^>]*>/i);if(v)video=safeVideo(decode(v[1]),base.href);}
+  seen.add(href);found.push({id:makeId(href),title:title.replace(/\s+/g," ").trim(),description:"",url:href,image,video,hasVideo:!!video||/(?:\\bvideo\\b|\\bplayer\\b|پخش ویدئو|تماشای ویدئو)/i.test(card),publishedAt,receivedAt:new Date().toISOString(),author:"",source:site.source,category:categoryOf(title)});
   if(found.length>=24)break;
  }
  if(!found.length)throw new Error(site.source+": خبر قابل تشخیص در صفحه اصلی پیدا نشد");return found;
@@ -138,6 +146,7 @@ async function newsResponse(request){
   const sites=FEEDS.slice(batch*batchSize,(batch+1)*batchSize);
   const results=await Promise.allSettled(sites.map(readSite));
   const items=results.flatMap(result=>result.status==="fulfilled"?result.value:[]);
+  const uniqueImages=new Set();for(const item of items){if(!item.image)continue;const key=String(item.image).split("#")[0].split("?")[0].toLowerCase();if(uniqueImages.has(key))item.image="";else uniqueImages.add(key);}
   const feedStatus=results.map((result,index)=>({source:sites[index].source,ok:result.status==="fulfilled",count:result.status==="fulfilled"?result.value.length:0,error:result.status==="rejected"?String(result.reason?.message||result.reason):null}));
   snapshot={version:"1.3.133",batch,batchCount,batchSize,totalApprovedSources:SOURCES.length,items,feedStatus};
   try{await caches.default.put(new Request(snapshotUrl.toString()),new Response(JSON.stringify(snapshot),{headers:{"content-type":"application/json; charset=utf-8","cache-control":"public, max-age=60, s-maxage=120"}}));}catch{}
