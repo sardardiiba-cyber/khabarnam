@@ -1,0 +1,61 @@
+name: Validate Khabarnam PWA
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "public/**"
+      - "wrangler.toml"
+      - ".github/workflows/pwa-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --check src/index.js
+          node --check public/app.js
+          node --check public/sw.js
+          node --check public/companion.js
+      - name: Verify release version consistency
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const source = fs.readFileSync('src/index.js', 'utf8');
+          const versionFile = JSON.parse(fs.readFileSync('public/version.json', 'utf8'));
+          const html = fs.readFileSync('public/index.html', 'utf8');
+          const sw = fs.readFileSync('public/sw.js', 'utf8');
+          const app = fs.readFileSync('public/app.js', 'utf8');
+          const match = source.match(/const APP_VERSION = "([^"]+)"/);
+          if (!match) throw new Error('APP_VERSION not found in src/index.js');
+          const version = match[1];
+          const expectedCache = 'v' + version.replace(/\./g, '-');
+          const checks = {
+            worker: version,
+            metadata: versionFile.version,
+            appAsset: html.match(/app\.js\?v=([0-9.]+)/)?.[1],
+            styleAsset: html.match(/styles\.css\?v=([0-9.]+)/)?.[1],
+            serviceWorker: sw.includes('khabarnam-static-' + expectedCache),
+            articleRequest: app.includes('?v=' + version)
+          };
+          for (const [name, value] of Object.entries(checks)) {
+            const expected = name === 'serviceWorker' || name === 'articleRequest' ? true : version;
+            if (value !== expected) {
+              throw new Error(name + ' mismatch: expected ' + expected + ', got ' + value);
+            }
+          }
+          console.log('PWA release version is consistent:', version);
+          NODE
