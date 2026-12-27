@@ -164,7 +164,7 @@ function cleanMessengerText(value){return String(value||"").replace(/[\u200B-\u2
   let rows=null;
   if(env&&env.AI&&typeof env.AI.run==="function"){
    try{
-    const result=await env.AI.run("@cf/zai-org/glm-4.7-flash",{messages:[
+    const result=await Promise.race([env.AI.run("@cf/zai-org/glm-4.7-flash",{messages:[
      {role:"system",content:"تو دبیر دقیق خبرنام هستی. هر پیام را جداگانه بررسی کن. فقط اطلاعات صریح متن را نگه دار؛ هیچ نام، عدد، تاریخ، مکان، علت یا جمله‌ای اضافه نکن. متن را روان و بی‌طرف کن و زوائد تزئینی را حذف کن. اگر پیام تبلیغاتی یا فاقد محتوای خبری است publish=false بده. cleanText و summary هرگز نباید از متن ورودی طولانی‌تر باشند. خروجی فقط آرایه JSON با id,publish,title,summary,cleanText باشد."},
      {role:"user",content:JSON.stringify(batch)}
     ],max_completion_tokens:3200,temperature:0,chat_template_kwargs:{enable_thinking:false}}),new Promise((_,reject)=>setTimeout(()=>reject(new Error('AI timeout')),9000))]);
