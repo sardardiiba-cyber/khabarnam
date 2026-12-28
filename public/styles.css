@@ -198,3 +198,17 @@ body.messenger-mode .shell{padding-top:10px}
 .news-grid.single-mode .news-card h3{grid-area:title;font-size:13px;line-height:1.75;margin:0;font-weight:800;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .news-grid.single-mode .news-card p,.news-grid.single-mode .card-meta,.news-grid.single-mode .card-bottom{display:none}
 @media(max-width:390px){.news-grid.single-mode .news-card{grid-template-columns:minmax(0,1fr) 100px;padding:8px}.news-grid.single-mode .news-card .card-image{width:100px;height:68px}.news-grid.single-mode .news-card h3{font-size:12px}}
+
+/* Khabarnam 1.3.140: readable state, quick-save action and personal category order */
+.card-status-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;min-height:30px}
+.read-indicator{font-size:10px;color:var(--muted);background:var(--panel2);border-radius:20px;padding:4px 9px}
+.read-indicator[hidden]{display:none}
+.news-card.is-read h3{color:var(--muted)}
+.news-card.is-read{border-color:color-mix(in srgb,var(--line) 75%,var(--muted))}
+.card-status-row .save-btn{min-width:34px;min-height:30px;font-size:18px;line-height:1}
+.tab-wrap{display:inline-flex;align-items:center;gap:3px;flex:0 0 auto}
+.tab-order-controls{display:inline-flex;gap:2px}
+.tab-order-controls button{width:24px;height:28px;border:1px solid var(--line);border-radius:7px;background:var(--panel2);color:var(--text);font:inherit;cursor:pointer}
+.tab-order-controls button:disabled{opacity:.3;cursor:default}
+.home-layout-toggle{border-style:dashed}
+@media(max-width:600px){.card-status-row{margin-top:5px}.read-indicator{font-size:9px;padding:3px 7px}.tab-order-controls button{width:22px;height:26px}}
