@@ -212,3 +212,19 @@ body.messenger-mode .shell{padding-top:10px}
 .tab-order-controls button:disabled{opacity:.3;cursor:default}
 .home-layout-toggle{border-style:dashed}
 @media(max-width:600px){.card-status-row{margin-top:5px}.read-indicator{font-size:9px;padding:3px 7px}.tab-order-controls button{width:22px;height:26px}}
+
+/* Khabarnam 1.3.141: clearer read-state and publisher attribution */
+.news-card.is-read{background:#e5f1ff;border:1px solid #78aee8;border-right:5px solid #2878c7;box-shadow:inset 0 0 0 1px #2878c71a,0 5px 18px #2878c714}
+.news-card.is-read h3{color:#244e79;font-weight:800}
+.news-card.is-read .read-indicator{display:inline-flex!important;align-items:center;color:#fff;background:#246db4;border:1px solid #175a9a;font-weight:800}
+.news-card.is-read .card-source-name{color:#385b7d}
+:root:not(.light) .news-card.is-read{background:#172d47;border-color:#416b96;border-right-color:#71b6ff;box-shadow:inset 0 0 0 1px #71b6ff16,0 5px 18px #0002}
+:root:not(.light) .news-card.is-read h3{color:#d5e9ff}
+:root:not(.light) .news-card.is-read .read-indicator{color:#071a2e;background:#a9d4ff;border-color:#8fc5ff}
+:root:not(.light) .news-card.is-read .card-source-name{color:#b4cde7}
+.card-status-row{display:flex;align-items:center;justify-content:space-between;gap:7px;min-width:0;margin-top:8px;grid-column:1/-1;direction:rtl}
+.card-source-name{min-width:0;max-width:68%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;direction:rtl;color:var(--muted);font-size:10px;font-weight:600;line-height:1.6}
+.read-indicator{flex:0 0 auto;font-size:9px;font-weight:700}
+.card-status-row .save-btn{flex:0 0 auto;min-width:30px}
+.news-grid.single-mode .news-card .card-status-row{grid-column:1/-1;margin-top:5px}
+@media(max-width:600px){.card-source-name{font-size:9px;max-width:64%}.card-status-row{gap:5px}.read-indicator{font-size:8px;padding:3px 6px}}
