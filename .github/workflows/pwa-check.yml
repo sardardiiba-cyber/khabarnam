@@ -33,15 +33,17 @@ jobs:
       - name: Smoke-test live intelligence feed contract
         run: |
           node <<'NODE'
-          const endpoint = 'https://khabarnam-intelligence.sardardiiba.workers.dev/api/feed?limit=5';
-          const response = await fetch(endpoint, { signal: AbortSignal.timeout(10000) });
-          if (!response.ok) throw new Error('Intelligence feed HTTP ' + response.status);
-          const payload = await response.json();
-          if (payload.ok !== true || !Array.isArray(payload.items)) throw new Error('Invalid intelligence feed response');
-          if (payload.items.length && !Array.isArray(payload.items[0].source_urls)) {
-            throw new Error('source_urls must be returned as an array for PWA attribution');
-          }
-          console.log('Intelligence feed contract verified:', payload.items.length, 'items');
+          (async () => {
+            const endpoint = 'https://khabarnam-intelligence.sardardiiba.workers.dev/api/feed?limit=5';
+            const response = await fetch(endpoint, { signal: AbortSignal.timeout(10000) });
+            if (!response.ok) throw new Error('Intelligence feed HTTP ' + response.status);
+            const payload = await response.json();
+            if (payload.ok !== true || !Array.isArray(payload.items)) throw new Error('Invalid intelligence feed response');
+            if (payload.items.length && !Array.isArray(payload.items[0].source_urls)) {
+              throw new Error('source_urls must be returned as an array for PWA attribution');
+            }
+            console.log('Intelligence feed contract verified:', payload.items.length, 'items');
+          })().catch(error => { console.error(error); process.exitCode = 1; });
           NODE
       - name: Verify release version consistency
         run: |
