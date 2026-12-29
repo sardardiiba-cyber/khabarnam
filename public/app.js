@@ -136,11 +136,14 @@ async function load(append=false,forceRefresh=false){if(state.loadingMore||(!sta
  const cursor=append?state.nextCursor:0;
  const requestBatch=async batch=>{const suffix=forceRefresh?"&refresh=1":"";const response=await fetch("/api/news?batch="+batch+suffix,{headers:{"Accept":"application/json"},cache:"no-store",signal:AbortSignal.timeout(30000)});if(!response.ok)throw Error("HTTP "+response.status+" در بسته "+(batch+1));return response.json();};
  const initialBatchCount=10;
- const parts=await Promise.all(Array.from({length:initialBatchCount},(_,index)=>requestBatch(index)));
- const batchCount=Math.max(1,Math.min(initialBatchCount,Number(parts[0]?.batchCount)||1));
- parts.length=batchCount;
- const first=parts[0];
- const feedStatus=parts.flatMap(part=>Array.isArray(part.feedStatus)?part.feedStatus:[]);
+ const batchResults=await Promise.allSettled(Array.from({length:initialBatchCount},(_,index)=>requestBatch(index)));
+ const firstSuccess=batchResults.find(result=>result.status==="fulfilled");
+ if(!firstSuccess)throw new Error("هیچ‌یک از بسته‌های خبری پاسخ موفق ندادند.");
+ const first=firstSuccess.value;
+ const batchCount=Math.max(1,Math.min(initialBatchCount,Number(first.batchCount)||1));
+ const parts=batchResults.slice(0,batchCount).flatMap(result=>result.status==="fulfilled"?[result.value]:[]);
+ const failedBatches=batchResults.slice(0,batchCount).flatMap((result,index)=>result.status==="rejected"?[{source:"بسته خبری "+(index+1),ok:false,count:0,error:String(result.reason?.message||result.reason)}]:[]);
+ const feedStatus=[...parts.flatMap(part=>Array.isArray(part.feedStatus)?part.feedStatus:[]),...failedBatches];
  const raw=parts.flatMap(part=>Array.isArray(part.items)?part.items:[]);
  const unique=deduplicateHeadlines([...new Map(raw.map(item=>[item.id,item])).values()]);
  const imageKeys=new Set();for(const item of unique){if(!item.image)continue;const key=String(item.image).split("#")[0].split("?")[0].toLowerCase();if(imageKeys.has(key))item.image="";else imageKeys.add(key);}
