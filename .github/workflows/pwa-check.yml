@@ -51,7 +51,9 @@ jobs:
           (async () => {
             const base = 'https://khabarnam.sardardiiba.workers.dev';
             const getJson = async (path, timeoutMs) => {
-              const response = await fetch(base + path, { signal: AbortSignal.timeout(timeoutMs), cache: 'no-store' });
+              const separator = path.includes('?') ? '&' : '?';
+              const url = base + path + separator + 'verify=' + Date.now();
+              const response = await fetch(url, { signal: AbortSignal.timeout(timeoutMs), cache: 'no-store' });
               if (!response.ok) throw new Error(path + ' HTTP ' + response.status);
               return response.json();
             };
