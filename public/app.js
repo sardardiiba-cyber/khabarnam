@@ -45,7 +45,7 @@ function renderMessengerHub(){
  const hub=$("#messengerHub");if(!hub)return;
  const selected=state.messageType||"all";
  const tabs=[["all","همه پیام‌ها"],["eitaa","ایتا"],["rubika","روبیکا"],["bale","بله"]];
- if((selected==="all"||selected==="eitaa")&&!state.messageLoading&&!state.messageError&&(!state.messageItems.length||Date.now()-(state.messageFetchedAt||0)>60000))loadEitaaMessages();
+ if((selected==="all"||selected==="eitaa")&&!state.messageLoading&&!state.messageError&&(!state.messageFetchedAt||Date.now()-state.messageFetchedAt>60000))loadEitaaMessages();
  const tabsHtml='<div class="messenger-tabs" role="tablist" aria-label="فیلتر پیام‌رسان‌ها">'+tabs.map(([key,label])=>'<button type="button" role="tab" aria-selected="'+(selected===key)+'" class="messenger-tab '+(selected===key?'active':'')+'" data-message-type="'+key+'">'+label+'</button>').join("")+'</div>';
  let content="";
  if(selected==="rubika"||selected==="bale"){
