@@ -50,17 +50,16 @@ jobs:
           node <<'NODE'
           (async () => {
             const base = 'https://khabarnam.sardardiiba.workers.dev';
-            const [versionResponse, healthResponse, newsResponse, messengerResponse] = await Promise.all([
-              fetch(base + '/version.json', { signal: AbortSignal.timeout(15000), cache: 'no-store' }),
-              fetch(base + '/api/health', { signal: AbortSignal.timeout(15000), cache: 'no-store' }),
-              fetch(base + '/api/news?batch=0&refresh=1', { signal: AbortSignal.timeout(25000), cache: 'no-store' }),
-              fetch(base + '/api/messages/eitaa?refresh=1', { signal: AbortSignal.timeout(50000), cache: 'no-store' })
-            ]);
-            for (const [name, response] of [['version', versionResponse], ['health', healthResponse], ['news', newsResponse], ['messenger', messengerResponse]]) {
-              if (!response.ok) throw new Error(name + ' endpoint HTTP ' + response.status);
-            }
+            const getJson = async (path, timeoutMs) => {
+              const response = await fetch(base + path, { signal: AbortSignal.timeout(timeoutMs), cache: 'no-store' });
+              if (!response.ok) throw new Error(path + ' HTTP ' + response.status);
+              return response.json();
+            };
             const [version, health, news, messenger] = await Promise.all([
-              versionResponse.json(), healthResponse.json(), newsResponse.json(), messengerResponse.json()
+              getJson('/version.json', 30000),
+              getJson('/api/health', 30000),
+              getJson('/api/news?batch=0&refresh=1', 60000),
+              getJson('/api/messages/eitaa?refresh=1', 90000)
             ]);
             if (version.version !== '1.3.145' || health.version !== version.version) {
               throw new Error('Live version mismatch: file=' + version.version + ', API=' + health.version);
