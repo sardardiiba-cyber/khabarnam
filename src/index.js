@@ -148,33 +148,19 @@ async function readIntelligenceFeed(){
   return {id:"intelligence-"+String(row.id||makeId(title+body)),title,description:String(row.summary||body).slice(0,900),fullText:body,url:first.url,originalUrl:first.url,source:first.name,sourceName:first.name,publisher:first.name,sourceNames:names,sourceUrls:links,image:"",video:"",hasVideo:false,publishedAt:row.published_at||"",receivedAt:row.first_seen_at||row.published_at||new Date().toISOString(),category:categoryOf(title),intelligenceFeed:true,intelligenceId:String(row.id||"")};
  }).filter(Boolean);
 }
-async function newsResponse(request){
- const url=new URL(request.url);
- const batchSize=5;
- const batchCount=Math.ceil(FEEDS.length/batchSize);
- const parsed=Number.parseInt(url.searchParams.get("batch")||"0",10);
- const batch=Number.isFinite(parsed)?Math.max(0,Math.min(batchCount-1,parsed)):0;
- const forceRefresh=url.searchParams.has("refresh");
- const snapshotUrl=new URL("/__khabarnam_internal/news-batch-v"+APP_VERSION.replace(/\./g,"-")+"-"+batch,url.origin);
- let snapshot=null;
- if(!forceRefresh){try{const hit=await caches.default.match(new Request(snapshotUrl.toString()));if(hit)snapshot=await hit.json();}catch{}}
- if(!snapshot){
-  const sites=FEEDS.slice(batch*batchSize,(batch+1)*batchSize);
-  const [results,intelligenceResult]=await Promise.all([
-   Promise.allSettled(sites.map(readSite)),
-   batch===0?Promise.allSettled([readIntelligenceFeed()]):Promise.resolve([])
-  ]);
-  const items=results.flatMap(result=>result.status==="fulfilled"?result.value:[]);
-  const intelligenceOk=batch===0&&intelligenceResult[0]?.status==="fulfilled";
-  if(intelligenceOk)items.push(...intelligenceResult[0].value);
-  const uniqueImages=new Set();for(const item of items){if(!item.image)continue;const key=String(item.image).split("#")[0].split("?")[0].toLowerCase();if(uniqueImages.has(key))item.image="";else uniqueImages.add(key);}
-  const feedStatus=results.map((result,index)=>({source:sites[index].source,ok:result.status==="fulfilled",count:result.status==="fulfilled"?result.value.length:0,error:result.status==="rejected"?String(result.reason?.message||result.reason):null}));
-  if(batch===0)feedStatus.push({source:"موتور هوشمندی خبرنام",ok:intelligenceOk,count:intelligenceOk?intelligenceResult[0].value.length:0,error:intelligenceOk?null:String(intelligenceResult[0]?.reason?.message||intelligenceResult[0]?.reason||"دریافت ناموفق")});
-  snapshot={version:APP_VERSION,batch,batchCount,batchSize,totalApprovedSources:SOURCES.length+1,items,feedStatus};
-  try{await caches.default.put(new Request(snapshotUrl.toString()),new Response(JSON.stringify(snapshot),{headers:{"content-type":"application/json; charset=utf-8","cache-control":"public, max-age=60, s-maxage=120"}}));}catch{}
- }
- return json(snapshot,snapshot.items.length||snapshot.feedStatus.some(x=>x.ok)?200:503);
+async function publishedFeedResponse(request,kind="news"){
+ const url=new URL(request.url),limit=Math.max(1,Math.min(100,Number(url.searchParams.get("limit")||100))),before=url.searchParams.get("before")||"";
+ const endpoint=new URL("https://khabarnam-intelligence.sardardiiba.workers.dev/api/feed");endpoint.searchParams.set("limit",String(limit));endpoint.searchParams.set("kind",kind);if(before)endpoint.searchParams.set("before",before);
+ const cacheKey=new Request("https://khabarnam.internal/published-feed-v1-"+kind+"-"+limit+"-"+(before||"latest"));
+ if(!url.searchParams.has("refresh")){try{const hit=await caches.default.match(cacheKey);if(hit)return hit;}catch{}}
+ const response=await fetch(endpoint.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(12000),cf:{cacheTtl:45,cacheEverything:true}});if(!response.ok)throw new Error("خوراک منتشرشده موتور خبرنام: HTTP "+response.status);
+ const payload=await response.json(),rows=Array.isArray(payload.items)?payload.items:[];
+ const items=rows.map(row=>{const names=Array.isArray(row.source_names)?row.source_names:[],links=(Array.isArray(row.source_urls)?row.source_urls:[]).map(x=>({name:String(x.name||""),url:safeUrl(x.url||"")})).filter(x=>x.name&&x.url&&hostAllowed(x.url));const body=String(row.body||row.summary||"").trim(),title=String(row.title||"").trim();if(title.length<8||body.length<30||!links.length)return null;const first=links[0];return{id:(kind==="messenger"?"messenger-":"intelligence-")+String(row.id||makeId(title+body)),title,description:String(row.summary||body).slice(0,900),summary:String(row.summary||body).slice(0,900),fullText:body,text:body,url:first.url,originalUrl:first.url,source:first.name,sourceName:first.name,publisher:first.name,sourceNames:names,sourceUrls:links,image:"",video:"",hasVideo:false,publishedAt:row.published_at||"",receivedAt:row.first_seen_at||row.published_at||"",category:categoryOf(title),intelligenceFeed:true,intelligenceId:String(row.id||""),platform:kind==="messenger"?"eitaa":undefined};}).filter(Boolean);
+ const channels=kind==="messenger"?EITAA_CHANNELS.map(channel=>({name:channel.name,url:channel.url,ok:true,count:items.filter(item=>item.sourceNames.includes(channel.name)||item.source===channel.name).length})):undefined;
+ const data={ok:true,version:APP_VERSION,items,nextCursor:payload.nextCursor||null,generatedAt:payload.generatedAt||new Date().toISOString(),feedStatus:[{source:"فهرست منتشرشده دستیار خبرنام",ok:true,count:items.length,error:null}],totalApprovedSources:kind==="news"?SOURCES.length:2,...(channels?{channels}:{})};
+ const out=json(data,200,{"cache-control":"public, max-age=45, stale-while-revalidate=180"});try{await caches.default.put(cacheKey,out.clone());}catch{}return out;
 }
+async function newsResponse(request){try{return await publishedFeedResponse(request,"news");}catch(error){return json({ok:false,error:String(error.message||error),items:[],feedStatus:[],nextCursor:null},503);}}
 
 const EITAA_CHANNELS=[{username:"irane_bidar",name:"ایران بیدار",url:"https://eitaa.com/irane_bidar"},{username:"bidariymelat",name:"بیداری ملت",url:"https://eitaa.com/bidariymelat"}];
 function normalizeEditorialDigits(value){return String(value||"").replace(/[۰-۹٠-٩]/g,ch=>String("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩".indexOf(ch)%10));}
@@ -236,34 +222,7 @@ function eitaaPostBlocks(html,username){
  if(!blocks.length){for(const m of source.matchAll(/<article\b[^>]*>([\s\S]*?)<\/article\s*>/gi)){const segment=m[1];let postId="";for(const link of segment.matchAll(/<a\b[^>]*href=["']([^"']+)["'][^>]*>/gi)){const parts=hrefPath(link[1]).split("/").filter(Boolean);if(parts.length===3&&parts[0]==="s"&&parts[1]===username&&/^\d+$/.test(parts[2])){postId=parts[2];break;}}const img=segment.match(/<img\b[^>]*(?:src|data-src|data-original)=["']([^"']+)["'][^>]*>/i);add(segment,postId,img?safeImage(img[1]):"");}}
  return blocks;
 }
-async function eitaaMessagesResponse(request,env){
- const forceRefresh=new URL(request.url).searchParams.has("refresh");
- const key=new Request("https://khabarnam.internal/api/messages/eitaa-v13");if(!forceRefresh){try{const hit=await caches.default.match(key);if(hit)return hit;}catch{}}
- const channels=await Promise.all(EITAA_CHANNELS.map(async channel=>{try{
-  let pageUrl=channel.url;const visited=new Set(),blocks=[];
-  for(let page=0;page<3&&pageUrl;page++){
-   if(visited.has(pageUrl))break;visited.add(pageUrl);
-   const res=await fetch(pageUrl,{headers:{"User-Agent":"Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/121.0 Mobile Safari/537.36 Khabarnam/1.3.119","Accept":"text/html,application/xhtml+xml","Accept-Language":"fa-IR,fa;q=0.9"},redirect:"follow",signal:AbortSignal.timeout(10000)});
-   if(!res.ok)throw new Error("HTTP "+res.status);if(new URL(res.url).hostname!=="eitaa.com")throw new Error("redirect خارج از دامنه ایتا");
-   const html=await res.text(),found=eitaaPostBlocks(html,channel.username);
-   for(const post of found)if(!blocks.some(x=>x.postId&&post.postId?x.postId===post.postId:x.normalized===post.normalized))blocks.push(post);
-   const older=[...html.matchAll(/<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a\s*>/gi)].find(m=>/مطالب\s*قبلی/.test(eitaaPlain(m[2])));
-   if(!older)break;
-   let next;try{next=new URL(decode(older[1]),pageUrl);}catch{break;}
-   if(next.hostname!=="eitaa.com"||!(next.pathname==="/"+channel.username||next.pathname==="/s/"+channel.username))break;
-   if(next.href===pageUrl||visited.has(next.href))break;
-   pageUrl=next.href;
-  }
-  if(!blocks.length)throw new Error("ساختار پست‌های عمومی ایتا قابل تشخیص نبود؛ برای جلوگیری از انتشار پیام‌های تکه‌تکه، چیزی منتشر نشد.");
-  const extracted=blocks.slice(0,16).map(post=>{const body=cleanMessengerText(post.text),compact=body.replace(/\s+/g," ").trim(),lines=body.split(/\n+/).map(x=>x.trim()).filter(Boolean),title=(lines[0]||compact).slice(0,180),id=post.postId||makeId(channel.username+"|"+compact);return{id:channel.username+"-"+id,title,summary:compact.slice(0,300),description:compact.slice(0,300),fullText:body,image:post.image||"",hasVideo:!!post.hasVideo,url:post.postId?"https://eitaa.com/s/"+channel.username+"/"+post.postId:channel.url,source:channel.name,channel:channel.username,platform:"eitaa"};});
-  const reviewed=await reviewMessengerMessages(extracted,env);if(!reviewed.length)throw new Error("هیچ‌یک از پیام‌ها از بررسی سخت‌گیرانه هوش مصنوعی تأیید نشد؛ برای جلوگیری از نمایش پیام اشتباه، خروجی خام منتشر نشد.");const items=reviewed;
-  const numeric=items.every(x=>/^\d+$/.test(x.id.slice(channel.username.length+1)));if(numeric)items.sort((a,b)=>Number(b.id.slice(channel.username.length+1))-Number(a.id.slice(channel.username.length+1)));
-  return{name:channel.name,url:channel.url,ok:true,count:items.length,items:items.slice(0,100),error:null};
- }catch(e){return{name:channel.name,url:channel.url,ok:false,count:0,items:[],error:String(e.message||e)};}}));
- const seen=new Set(),items=[];for(const c of channels)for(const item of c.items)if(!seen.has(item.id)){seen.add(item.id);items.push(item);}
- const data={platform:"eitaa",channels:channels.map(({items,...c})=>c),items:items.slice(0,200),updatedAt:new Date().toISOString()};
- const response=new Response(JSON.stringify(data),{headers:{"content-type":"application/json; charset=utf-8","cache-control":"public, max-age=5","x-content-type-options":"nosniff"}});try{await caches.default.put(key,response.clone());}catch{}return response;
-}
+async function eitaaMessagesResponse(request,env){try{return await publishedFeedResponse(request,"messenger");}catch(error){return json({ok:false,error:String(error.message||error),platform:"eitaa",channels:EITAA_CHANNELS.map(x=>({name:x.name,url:x.url,ok:false,count:0,error:"خوراک منتشرشده موقتاً در دسترس نیست."})),items:[]},503);}}
 
 const SESSION_COOKIE="kn_session";
 const encoder=new TextEncoder();
