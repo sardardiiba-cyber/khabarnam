@@ -62,7 +62,7 @@ jobs:
             const [version, health, news, messenger] = await Promise.all([
               versionResponse.json(), healthResponse.json(), newsResponse.json(), messengerResponse.json()
             ]);
-            if (version.version !== '1.3.144' || health.version !== version.version) {
+            if (version.version !== '1.3.145' || health.version !== version.version) {
               throw new Error('Live version mismatch: file=' + version.version + ', API=' + health.version);
             }
             if (!Array.isArray(news.items) || !Array.isArray(news.feedStatus)) throw new Error('Invalid live news payload');
