@@ -26,7 +26,7 @@ function stampReceived(items){
  try{localStorage.setItem(receivedTimesKey,JSON.stringify(Object.fromEntries(entries)));}catch{}
  return items;
 }
-function byKhabarnamReceipt(items){return [...items].sort((a,b)=>(Date.parse(b.khabarnamReceivedAt||b.receivedAt)||0)-(Date.parse(a.khabarnamReceivedAt||a.receivedAt)||0));}
+function byKhabarnamReceipt(items){const order=new Map(items.map((item,index)=>[item,index]));return diversifySources([...items],1,item=>-(order.get(item)??0));}
 const messageSections={
  eitaa:{title:"اخبار ایتا",subtitle:"خبرها و مطالب کانال‌های منتخب ایتا",icon:"✉"},
  rubika:{title:"اخبار روبیکا",subtitle:"خبرها و مطالب کانال‌های منتخب روبیکا",icon:"◈"},
