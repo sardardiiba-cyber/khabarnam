@@ -91,20 +91,61 @@ function renderBreakingTicker(){
  const labels=unique.map(x=>'<span class="breaking-headline">'+esc(x.displayTitle||x.title)+'</span>').join('<i class="breaking-separator" aria-hidden="true">◆</i>');
  node.innerHTML='<div class="breaking-marquee"><div class="breaking-track">'+labels+labels+'</div></div>';
 }
+function diversifySources(items,maxStreak=1){
+ const queues=new Map();
+ const timestamp=item=>Date.parse(item.publishedAt||item.receivedAt||"")||0;
+ for(const item of [...items].sort((a,b)=>timestamp(b)-timestamp(a))){
+  const key=String(item.source||item.sourceName||item.publisher||"منبع نامشخص").normalize("NFKC").replace(/[\\s\\u200c]+/g," ").trim().toLowerCase();
+  if(!queues.has(key))queues.set(key,[]);
+  queues.get(key).push(item);
+ }
+ const output=[];let last="",streak=0;
+ while(output.length<items.length){
+  let candidateKey="",candidate=null;
+  for(const [key,queue] of queues){
+   if(!queue.length||(key===last&&streak>=maxStreak))continue;
+   if(!candidate||timestamp(queue[0])>timestamp(candidate)){candidate=queue[0];candidateKey=key;}
+  }
+  if(!candidate){for(const [key,queue] of queues){if(queue.length&&(!candidate||timestamp(queue[0])>timestamp(candidate))){candidate=queue[0];candidateKey=key;}}}
+  if(!candidate)break;
+  queues.get(candidateKey).shift();output.push(candidate);
+  streak=candidateKey===last?streak+1:1;last=candidateKey;
+ }
+ return output;
+}
+function deduplicateHeadlines(items){
+ const normalize=value=>String(value||"").normalize("NFKC").toLowerCase().replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[\\u064B-\\u065F\\u0670]/g,"").replace(/[^\\p{L}\\p{N}]+/gu," ").trim();
+ const tokens=value=>new Set(normalize(value).split(/\\s+/).filter(x=>x.length>2&&!["خبر","گزارش","امروز","اعلام","شد","کرد","برای","این","آن","های","با","از","در","به","که"].includes(x)));
+ const kept=[],exact=new Set();
+ for(const item of items){
+  const title=normalize(item.title);if(title.length<12||title.length>220)continue;
+  if(exact.has(title))continue;exact.add(title);
+  const words=tokens(title);let duplicate=false;
+  for(const prior of kept){
+   const other=tokens(prior.title);if(words.size<4||other.size<4)continue;
+   let common=0;for(const word of words)if(other.has(word))common++;
+   const similarity=common/Math.max(words.size,other.size);
+   if(similarity>=0.88){duplicate=true;break;}
+  }
+  if(!duplicate)kept.push(item);
+ }
+ return kept;
+}
 async function load(append=false,forceRefresh=false){if(state.loadingMore||(!state.hasMore&&append))return;state.loadingMore=true;$("#status").textContent=append?"در حال دریافت خبرهای بعدی…":"در حال دریافت خبرهای تازه…";try{
  const cursor=append?state.nextCursor:0;
  const requestBatch=async batch=>{const suffix=forceRefresh?"&refresh=1":"";const response=await fetch("/api/news?batch="+batch+suffix,{headers:{"Accept":"application/json"},cache:"no-store",signal:AbortSignal.timeout(30000)});if(!response.ok)throw Error("HTTP "+response.status+" در بسته "+(batch+1));return response.json();};
- const first=await requestBatch(0);
- const batchCount=Math.max(1,Math.min(10,Number(first.batchCount)||1));
- const parts=[first,...await Promise.all(Array.from({length:batchCount-1},(_,index)=>requestBatch(index+1)))];
+ const initialBatchCount=10;
+ const parts=await Promise.all(Array.from({length:initialBatchCount},(_,index)=>requestBatch(index)));
+ const batchCount=Math.max(1,Math.min(initialBatchCount,Number(parts[0]?.batchCount)||1));
+ parts.length=batchCount;
+ const first=parts[0];
  const feedStatus=parts.flatMap(part=>Array.isArray(part.feedStatus)?part.feedStatus:[]);
  const raw=parts.flatMap(part=>Array.isArray(part.items)?part.items:[]);
- const seenTitles=new Set();
- const unique=[...new Map(raw.map(item=>[item.id,item])).values()].filter(item=>{const key=String(item.title||"").normalize("NFKC").replace(/[\\s\\p{P}\\p{S}]/gu,"").toLowerCase();if(!key||seenTitles.has(key))return false;seenTitles.add(key);return true;});
+ const unique=deduplicateHeadlines([...new Map(raw.map(item=>[item.id,item])).values()]);
  const imageKeys=new Set();for(const item of unique){if(!item.image)continue;const key=String(item.image).split("#")[0].split("?")[0].toLowerCase();if(imageKeys.has(key))item.image="";else imageKeys.add(key);}
- const all=unique.map(item=>({...item,receivedAt:item.receivedAt||new Date().toISOString()})).sort((x,y)=>(Date.parse(y.publishedAt||y.receivedAt)||0)-(Date.parse(x.publishedAt||x.receivedAt)||0));
+ const all=diversifySources(unique.map(item=>({...item,receivedAt:item.receivedAt||new Date().toISOString()})),1);
  const score=item=>{const title=(item.title+" "+(item.description||"")).toLowerCase();let value=0;const rules=[/فوری|فوق.?العاده|هم.?اکنون|لحظاتی پیش/,/حمله|انفجار|زلزله|سیل|آتش.?سوزی|حادثه|ترور|درگذشت|کشته|مفقود/,/رئیس.?جمهور|رهبر|وزیر|مجلس|دولت|انتخابات|مذاکرات|تحریم/,/نرخ ارز|دلار|تورم|بورس|قیمت بنزین|نفت|اقتصاد/,/جنگ|آتش.?بس|موشک|امنیت|بحران/];for(let i=0;i<rules.length;i++)if(rules[i].test(title))value+=[5,4,3,3,4][i];const age=Date.parse(item.receivedAt);if(Number.isFinite(age))value+=Math.max(0,3-(Date.now()-age)/3600000);return value;};
- const featured=[...all].map(item=>({...item,importanceScore:score(item)})).sort((x,y)=>y.importanceScore-x.importanceScore||(Date.parse(y.publishedAt||y.receivedAt)||0)-(Date.parse(x.publishedAt||x.receivedAt)||0)).slice(0,20);
+ const featured=diversifySources([...all].map(item=>({...item,importanceScore:score(item)})).sort((x,y)=>y.importanceScore-x.importanceScore||(Date.parse(y.publishedAt||y.receivedAt)||0)-(Date.parse(x.publishedAt||x.receivedAt)||0)),1).slice(0,20);
  const activeSources=feedStatus.filter(item=>item.ok).map(item=>item.source);
  const pendingSources=(first.totalApprovedSources?Array.from(new Set(feedStatus.map(item=>item.source))):[]); 
  const total=Number(first.totalApprovedSources)||feedStatus.length;
