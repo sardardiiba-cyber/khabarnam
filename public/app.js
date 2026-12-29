@@ -34,7 +34,7 @@ const messageSections={
  cooking:{title:"آشپزی",subtitle:"دستور پخت، آموزش و نکته‌های آشپزی",icon:"♨"},
  virasty:{title:"ویراستی‌ها",subtitle:"نوشته‌ها و دیدگاه‌های منتخب ویراستی",icon:"✎"}
 };
-async function loadEitaaMessages(){if(state.messageLoading)return;state.messageLoading=true;state.messageError="";renderMessengerHub();try{const r=await fetch("/api/messages/eitaa?refresh="+Date.now(),{cache:"no-store",signal:AbortSignal.timeout(65000)});const d=await r.json();if(!r.ok)throw new Error(d.error||"دریافت مطالب ایتا ناموفق بود");state.messageItems=d.items||[];state.messageChannels=d.channels||[];state.messageFetchedAt=Date.now();if(!state.messageItems.length&&!state.messageChannels.some(c=>c.ok))throw new Error("دریافت از کانال‌ها ممکن نشد");}catch(e){state.messageError=String(e.message||e);}finally{state.messageLoading=false;renderMessengerHub();}}
+async function loadEitaaMessages(){if(state.messageLoading)return;state.messageLoading=true;state.messageError="";renderMessengerHub();try{const r=await fetch("/api/messages/eitaa",{cache:"default",signal:AbortSignal.timeout(20000)});const d=await r.json();if(!r.ok)throw new Error(d.error||"دریافت مطالب ایتا ناموفق بود");state.messageItems=d.items||[];state.messageChannels=d.channels||[];state.messageFetchedAt=Date.now();if(!state.messageItems.length&&!state.messageChannels.some(c=>c.ok))throw new Error("دریافت از کانال‌ها ممکن نشد");}catch(e){state.messageError=String(e.message||e);}finally{state.messageLoading=false;renderMessengerHub();}}
 function openEitaaArticle(id){
  const item=state.messageItems.find(x=>x.id===id);if(!item)return;
  pushPanel("article");state.read.add(id);try{localStorage.setItem("khabarnam:read",JSON.stringify([...state.read]));}catch{}
@@ -132,37 +132,26 @@ function deduplicateHeadlines(items){
  }
  return kept;
 }
-async function load(append=false,forceRefresh=false){if(state.loadingMore||(!state.hasMore&&append))return;state.loadingMore=true;$("#status").textContent=append?"در حال دریافت خبرهای بعدی…":"در حال دریافت خبرهای تازه…";try{
- const cursor=append?state.nextCursor:0;
- const requestBatch=async batch=>{const suffix=forceRefresh?"&refresh=1":"";const response=await fetch("/api/news?batch="+batch+suffix,{headers:{"Accept":"application/json"},cache:"no-store",signal:AbortSignal.timeout(30000)});if(!response.ok)throw Error("HTTP "+response.status+" در بسته "+(batch+1));return response.json();};
- const initialBatchCount=10;
- const batchResults=await Promise.allSettled(Array.from({length:initialBatchCount},(_,index)=>requestBatch(index)));
- const firstSuccess=batchResults.find(result=>result.status==="fulfilled");
- if(!firstSuccess)throw new Error("هیچ‌یک از بسته‌های خبری پاسخ موفق ندادند.");
- const first=firstSuccess.value;
- const batchCount=Math.max(1,Math.min(initialBatchCount,Number(first.batchCount)||1));
- const parts=batchResults.slice(0,batchCount).flatMap(result=>result.status==="fulfilled"?[result.value]:[]);
- const failedBatches=batchResults.slice(0,batchCount).flatMap((result,index)=>result.status==="rejected"?[{source:"بسته خبری "+(index+1),ok:false,count:0,error:String(result.reason?.message||result.reason)}]:[]);
- const feedStatus=[...parts.flatMap(part=>Array.isArray(part.feedStatus)?part.feedStatus:[]),...failedBatches];
- const raw=parts.flatMap(part=>Array.isArray(part.items)?part.items:[]);
- const unique=deduplicateHeadlines([...new Map(raw.map(item=>[item.id,item])).values()]);
- const imageKeys=new Set();for(const item of unique){if(!item.image)continue;const key=String(item.image).split("#")[0].split("?")[0].toLowerCase();if(imageKeys.has(key))item.image="";else imageKeys.add(key);}
- const all=diversifySources(unique.map(item=>({...item,receivedAt:item.receivedAt||new Date().toISOString()})),1);
- const score=item=>{const title=(item.title+" "+(item.description||"")).toLowerCase();let value=0;const rules=[/فوری|فوق.?العاده|هم.?اکنون|لحظاتی پیش/,/حمله|انفجار|زلزله|سیل|آتش.?سوزی|حادثه|ترور|درگذشت|کشته|مفقود/,/رئیس.?جمهور|رهبر|وزیر|مجلس|دولت|انتخابات|مذاکرات|تحریم/,/نرخ ارز|دلار|تورم|بورس|قیمت بنزین|نفت|اقتصاد/,/جنگ|آتش.?بس|موشک|امنیت|بحران/];for(let i=0;i<rules.length;i++)if(rules[i].test(title))value+=[5,4,3,3,4][i];const age=Date.parse(item.receivedAt);if(Number.isFinite(age))value+=Math.max(0,3-(Date.now()-age)/3600000);return value;};
- const featured=diversifySources([...all].map(item=>({...item,importanceScore:score(item)})),1,item=>item.importanceScore*1000000000000+(Date.parse(item.publishedAt||item.receivedAt)||0)).slice(0,20);
- const activeSources=feedStatus.filter(item=>item.ok).map(item=>item.source);
- const pendingSources=(first.totalApprovedSources?Array.from(new Set(feedStatus.map(item=>item.source))):[]); 
- const total=Number(first.totalApprovedSources)||feedStatus.length;
- const page=all.slice(cursor,cursor+30);
- const data={items:page,featured,totalItems:all.length,nextCursor:cursor+page.length,hasMore:cursor+page.length<all.length,activeSources,pendingSources:[],totalApprovedSources:total};
- state.items=byKhabarnamReceipt(append?[...state.items,...stampReceived(page).filter(item=>!state.items.some(old=>old.id===item.id))]:stampReceived(page));
- state.nextCursor=data.nextCursor;state.hasMore=data.hasMore;state.retryCount=0;state.retryAt=0;
- state.featured=append?state.featured:byKhabarnamReceipt(stampReceived(featured));
- try{localStorage.setItem("khabarnam:newsCache",JSON.stringify({items:state.items,featured:state.featured,nextCursor:state.nextCursor,hasMore:state.hasMore,savedAt:Date.now()}));}catch{}
- const active=activeSources.length;const pending=Math.max(0,total-active);
- $("#sourceStatus").textContent=active+" منبع از "+total+" منبع فعال هستند؛ "+pending+" منبع در انتظار اتصال.";
- renderBreakingTicker();$("#status").textContent="آخرین دریافت: "+new Date().toLocaleTimeString("fa-IR")+" · "+all.length+" خبر در دسترس";render();
- }catch(e){$("#status").textContent=state.items.length?"اتصال برقرار نشد؛ خبرهای ذخیره‌شده نمایش داده می‌شوند.":"دریافت خبرها ناموفق بود. تلاش دوباره انجام می‌شود…";state.retryAt=Date.now()+5000;if(state.retryCount<2){state.retryCount++;setTimeout(()=>{if(!document.hidden&&Date.now()>=state.retryAt)load(append,forceRefresh);},5200);}}finally{state.loadingMore=false;render();if(state.hasMore&&state.view==="home"&&!state.query)setTimeout(maybeLoadMore,180);}}
+async function load(append=false,forceRefresh=false){
+ if(state.loadingMore||append)return;
+ state.loadingMore=true;$("#status").textContent="در حال دریافت فهرست منتشرشده خبرنام…";
+ try{
+  const response=await fetch("/api/news?limit=100"+(forceRefresh?"&refresh=1":""),{headers:{Accept:"application/json"},cache:"default",signal:AbortSignal.timeout(20000)});
+  if(!response.ok)throw new Error("خوراک منتشرشده در دسترس نیست (HTTP "+response.status+")");
+  const payload=await response.json(),raw=Array.isArray(payload.items)?payload.items:[];
+  const unique=deduplicateHeadlines([...new Map(raw.map(item=>[item.id,item])).values()]);
+  const imageKeys=new Set();for(const item of unique){if(!item.image)continue;const key=String(item.image).split("#")[0].split("?")[0].toLowerCase();if(imageKeys.has(key))item.image="";else imageKeys.add(key);}
+  const all=diversifySources(unique.map(item=>({...item,receivedAt:item.receivedAt||item.publishedAt||payload.generatedAt||new Date().toISOString()})),1);
+  const score=item=>{const title=(item.title+" "+(item.description||"")).toLowerCase();let value=0;const rules=[/فوری|فوق.?العاده|هم.?اکنون|لحظاتی پیش/,/حمله|انفجار|زلزله|سیل|آتش.?سوزی|حادثه|ترور|درگذشت|کشته|مفقود/,/رئیس.?جمهور|رهبر|وزیر|مجلس|دولت|انتخابات|مذاکرات|تحریم/,/نرخ ارز|دلار|تورم|بورس|قیمت بنزین|نفت|اقتصاد/,/جنگ|آتش.?بس|موشک|امنیت|بحران/];for(let i=0;i<rules.length;i++)if(rules[i].test(title))value+=[5,4,3,3,4][i];const age=Date.parse(item.publishedAt||item.receivedAt);if(Number.isFinite(age))value+=Math.max(0,3-(Date.now()-age)/3600000);return value;};
+  const featured=diversifySources([...all].map(item=>({...item,importanceScore:score(item)})),1,item=>item.importanceScore*1000000000000+(Date.parse(item.publishedAt||item.receivedAt)||0)).slice(0,20);
+  state.items=byKhabarnamReceipt(stampReceived(all));state.featured=byKhabarnamReceipt(stampReceived(featured));state.nextCursor=0;state.hasMore=false;state.retryCount=0;state.retryAt=0;
+  try{localStorage.setItem("khabarnam:newsCache",JSON.stringify({items:state.items,featured:state.featured,nextCursor:0,hasMore:false,savedAt:Date.now()}));}catch{}
+  const feedStatus=Array.isArray(payload.feedStatus)?payload.feedStatus:[],total=Number(payload.totalApprovedSources)||feedStatus.length,active=feedStatus.filter(x=>x.ok).length;
+  $("#sourceStatus").textContent=active+" سرویس انتشار از "+total+" سرویس ثبت‌شده آماده است.";
+  renderBreakingTicker();$("#status").textContent="فهرست منتشرشده · "+all.length+" خبر آماده نمایش";render();
+ }catch(e){$("#status").textContent=state.items.length?"دسترسی به خوراک جدید ممکن نشد؛ آخرین فهرست ذخیره‌شده نمایش داده می‌شود.":"فهرست منتشرشده خبرنام در دسترس نیست. تلاش دوباره انجام می‌شود…";state.retryAt=Date.now()+15000;if(state.retryCount<2){state.retryCount++;setTimeout(()=>{if(!document.hidden&&Date.now()>=state.retryAt)load(false,false);},15200);}}
+ finally{state.loadingMore=false;render();}
+}
 
 function localKey(k){return"khabarnam:"+k;}
 function readLocal(k){try{return JSON.parse(localStorage.getItem(localKey(k))||"{}");}catch{return{};}}
@@ -262,4 +251,4 @@ function maybeLoadMore(){if(state.loadingMore||!state.hasMore||Date.now()<state.
 if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
 if("IntersectionObserver"in window){const moreObserver=new IntersectionObserver(entries=>{if(entries.some(x=>x.isIntersecting))maybeLoadMore();},{rootMargin:"1800px 0px"});moreObserver.observe($("#scrollSentinel"));}
 let scrollCheck=0;const onScrollCheck=()=>{if(scrollCheck)return;scrollCheck=requestAnimationFrame(()=>{scrollCheck=0;maybeLoadMore();});};window.addEventListener("scroll",onScrollCheck,{passive:true});window.addEventListener("resize",onScrollCheck,{passive:true});
-const panelStack=[];function pushPanel(name){panelStack.push(name);history.pushState({khabarnamPanel:name},"","#"+name);}function closeAccount(fromPop=false){if(!fromPop&&panelStack.at(-1)==="account"){history.back();return;}$("#accountPanel").hidden=true;document.body.classList.remove("modal-open");if(fromPop&&panelStack.at(-1)==="account")panelStack.pop();}window.addEventListener("popstate",()=>{const p=panelStack.at(-1);if(p==="article")closeArticle(true);else if(p==="account")closeAccount(true);});const cap=window.Capacitor;const nativePlugins=cap?.isNativePlatform?.()&&cap.registerPlugin?{App:cap.registerPlugin("App"),Filesystem:cap.registerPlugin("Filesystem"),Share:cap.registerPlugin("Share")}:null;const appPlugin=nativePlugins?.App;if(appPlugin?.addListener)appPlugin.addListener("backButton",()=>{if(panelStack.length)history.back();else if(history.state)history.back();else appPlugin.exitApp?.();});try{const saved=JSON.parse(localStorage.getItem("khabarnam:newsCache")||"null");if(saved&&Array.isArray(saved.items)){state.items=byKhabarnamReceipt(stampReceived(saved.items));state.featured=byKhabarnamReceipt(stampReceived(saved.featured||[]));state.nextCursor=saved.nextCursor||state.items.length;state.hasMore=!!saved.hasMore;render();$("#status").textContent="نمایش خبرهای ذخیره‌شده؛ در حال به‌روزرسانی…";}}catch{}const storyId=new URLSearchParams(location.search).get("story");renderCategoryTabs();loadUser();loadEitaaMessages();load(false,true).then(()=>{if(storyId){const item=state.items.find(x=>x.id===storyId);if(item)openArticle(storyId);}});
+const panelStack=[];function pushPanel(name){panelStack.push(name);history.pushState({khabarnamPanel:name},"","#"+name);}function closeAccount(fromPop=false){if(!fromPop&&panelStack.at(-1)==="account"){history.back();return;}$("#accountPanel").hidden=true;document.body.classList.remove("modal-open");if(fromPop&&panelStack.at(-1)==="account")panelStack.pop();}window.addEventListener("popstate",()=>{const p=panelStack.at(-1);if(p==="article")closeArticle(true);else if(p==="account")closeAccount(true);});const cap=window.Capacitor;const nativePlugins=cap?.isNativePlatform?.()&&cap.registerPlugin?{App:cap.registerPlugin("App"),Filesystem:cap.registerPlugin("Filesystem"),Share:cap.registerPlugin("Share")}:null;const appPlugin=nativePlugins?.App;if(appPlugin?.addListener)appPlugin.addListener("backButton",()=>{if(panelStack.length)history.back();else if(history.state)history.back();else appPlugin.exitApp?.();});try{const saved=JSON.parse(localStorage.getItem("khabarnam:newsCache")||"null");if(saved&&Array.isArray(saved.items)){state.items=byKhabarnamReceipt(stampReceived(saved.items));state.featured=byKhabarnamReceipt(stampReceived(saved.featured||[]));state.nextCursor=saved.nextCursor||state.items.length;state.hasMore=!!saved.hasMore;render();$("#status").textContent="نمایش خبرهای ذخیره‌شده؛ در حال به‌روزرسانی…";}}catch{}const storyId=new URLSearchParams(location.search).get("story");renderCategoryTabs();loadUser();loadEitaaMessages();load(false,false).then(()=>{if(storyId){const item=state.items.find(x=>x.id===storyId);if(item)openArticle(storyId);}});
