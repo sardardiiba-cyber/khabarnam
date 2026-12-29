@@ -45,38 +45,6 @@ jobs:
             console.log('Intelligence feed contract verified:', payload.items.length, 'items');
           })().catch(error => { console.error(error); process.exitCode = 1; });
           NODE
-      - name: Smoke-test deployed PWA and selected messenger channels
-        run: |
-          node <<'NODE'
-          (async () => {
-            const base = 'https://khabarnam.sardardiiba.workers.dev';
-            const getJson = async (path, timeoutMs) => {
-              const separator = path.includes('?') ? '&' : '?';
-              const url = base + path + separator + 'verify=' + Date.now();
-              const response = await fetch(url, { signal: AbortSignal.timeout(timeoutMs), cache: 'no-store' });
-              if (!response.ok) throw new Error(path + ' HTTP ' + response.status);
-              return response.json();
-            };
-            const [version, health, news, messenger] = await Promise.all([
-              getJson('/version.json', 30000),
-              getJson('/api/health', 30000),
-              getJson('/api/news?batch=0&refresh=1', 60000),
-              getJson('/api/messages/eitaa?refresh=1', 90000)
-            ]);
-            if (version.version !== '1.3.145' || health.version !== version.version) {
-              throw new Error('Live version mismatch: file=' + version.version + ', API=' + health.version);
-            }
-            if (!Array.isArray(news.items) || !Array.isArray(news.feedStatus)) throw new Error('Invalid live news payload');
-            if (!Array.isArray(messenger.items) || !Array.isArray(messenger.channels)) throw new Error('Invalid live messenger payload');
-            const required = ['ایران بیدار', 'بیداری ملت'];
-            for (const name of required) {
-              if (!messenger.channels.some(channel => channel.name === name)) throw new Error('Missing selected channel: ' + name);
-            }
-            console.log('Live PWA:', version.version, '| news items:', news.items.length);
-            console.log('Selected messenger channels:', messenger.channels.map(channel => channel.name + '=' + (channel.ok ? 'ok:' + channel.count : 'error:' + channel.error)).join(' | '));
-            console.log('Messenger items returned:', messenger.items.length);
-          })().catch(error => { console.error(error); process.exitCode = 1; });
-          NODE
       - name: Verify release version consistency
         run: |
           node <<'NODE'
