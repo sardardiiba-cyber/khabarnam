@@ -91,10 +91,11 @@ function renderBreakingTicker(){
  const labels=unique.map(x=>'<span class="breaking-headline">'+esc(x.displayTitle||x.title)+'</span>').join('<i class="breaking-separator" aria-hidden="true">◆</i>');
  node.innerHTML='<div class="breaking-marquee"><div class="breaking-track">'+labels+labels+'</div></div>';
 }
-function diversifySources(items,maxStreak=1){
+function diversifySources(items,maxStreak=1,priority=null){
  const queues=new Map();
  const timestamp=item=>Date.parse(item.publishedAt||item.receivedAt||"")||0;
- for(const item of [...items].sort((a,b)=>timestamp(b)-timestamp(a))){
+ const rank=priority||timestamp;
+ for(const item of [...items].sort((a,b)=>rank(b)-rank(a))){
   const key=String(item.source||item.sourceName||item.publisher||"منبع نامشخص").normalize("NFKC").replace(/[\\s\\u200c]+/g," ").trim().toLowerCase();
   if(!queues.has(key))queues.set(key,[]);
   queues.get(key).push(item);
@@ -104,9 +105,9 @@ function diversifySources(items,maxStreak=1){
   let candidateKey="",candidate=null;
   for(const [key,queue] of queues){
    if(!queue.length||(key===last&&streak>=maxStreak))continue;
-   if(!candidate||timestamp(queue[0])>timestamp(candidate)){candidate=queue[0];candidateKey=key;}
+   if(!candidate||rank(queue[0])>rank(candidate)){candidate=queue[0];candidateKey=key;}
   }
-  if(!candidate){for(const [key,queue] of queues){if(queue.length&&(!candidate||timestamp(queue[0])>timestamp(candidate))){candidate=queue[0];candidateKey=key;}}}
+  if(!candidate){for(const [key,queue] of queues){if(queue.length&&(!candidate||rank(queue[0])>rank(candidate))){candidate=queue[0];candidateKey=key;}}}
   if(!candidate)break;
   queues.get(candidateKey).shift();output.push(candidate);
   streak=candidateKey===last?streak+1:1;last=candidateKey;
@@ -145,7 +146,7 @@ async function load(append=false,forceRefresh=false){if(state.loadingMore||(!sta
  const imageKeys=new Set();for(const item of unique){if(!item.image)continue;const key=String(item.image).split("#")[0].split("?")[0].toLowerCase();if(imageKeys.has(key))item.image="";else imageKeys.add(key);}
  const all=diversifySources(unique.map(item=>({...item,receivedAt:item.receivedAt||new Date().toISOString()})),1);
  const score=item=>{const title=(item.title+" "+(item.description||"")).toLowerCase();let value=0;const rules=[/فوری|فوق.?العاده|هم.?اکنون|لحظاتی پیش/,/حمله|انفجار|زلزله|سیل|آتش.?سوزی|حادثه|ترور|درگذشت|کشته|مفقود/,/رئیس.?جمهور|رهبر|وزیر|مجلس|دولت|انتخابات|مذاکرات|تحریم/,/نرخ ارز|دلار|تورم|بورس|قیمت بنزین|نفت|اقتصاد/,/جنگ|آتش.?بس|موشک|امنیت|بحران/];for(let i=0;i<rules.length;i++)if(rules[i].test(title))value+=[5,4,3,3,4][i];const age=Date.parse(item.receivedAt);if(Number.isFinite(age))value+=Math.max(0,3-(Date.now()-age)/3600000);return value;};
- const featured=diversifySources([...all].map(item=>({...item,importanceScore:score(item)})).sort((x,y)=>y.importanceScore-x.importanceScore||(Date.parse(y.publishedAt||y.receivedAt)||0)-(Date.parse(x.publishedAt||x.receivedAt)||0)),1).slice(0,20);
+ const featured=diversifySources([...all].map(item=>({...item,importanceScore:score(item)})),1,item=>item.importanceScore*1000000000000+(Date.parse(item.publishedAt||item.receivedAt)||0)).slice(0,20);
  const activeSources=feedStatus.filter(item=>item.ok).map(item=>item.source);
  const pendingSources=(first.totalApprovedSources?Array.from(new Set(feedStatus.map(item=>item.source))):[]); 
  const total=Number(first.totalApprovedSources)||feedStatus.length;
