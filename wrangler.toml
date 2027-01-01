@@ -2,6 +2,10 @@ name = "khabarnam"
 main = "src/index.js"
 compatibility_date = "2026-12-24"
 
+[[services]]
+binding = "INTELLIGENCE"
+service = "khabarnam-intelligence"
+
 [assets]
 directory = "./public"
 binding = "ASSETS"
