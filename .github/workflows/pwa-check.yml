@@ -30,22 +30,23 @@ jobs:
           node --check public/app.js
           node --check public/sw.js
           node --check public/companion.js
-      - name: Verify live PWA reads GitHub Actions snapshots
+      - name: Verify PWA reads live intelligence or recent fallback feeds
         run: |
           node <<'NODE'
           (async () => {
             const base = 'https://khabarnam.sardardiiba.workers.dev';
-            for (const [name, path] of [['news', '/api/news?limit=100&snapshot-check=1'], ['messenger', '/api/messages/eitaa?snapshot-check=1']]) {
+            const acceptedSources = ['خوراک زنده موتور هوشمندی خبرنام', 'نسخه پشتیبان آماده GitHub Actions'];
+            for (const [name, path] of [['news', '/api/news?limit=100&refresh=1&snapshot-check=1'], ['messenger', '/api/messages/eitaa?refresh=1&snapshot-check=1']]) {
               const response = await fetch(base + path, { signal: AbortSignal.timeout(25000), cache: 'no-store' });
-              if (!response.ok) throw new Error(name + ' feed returned HTTP ' + response.status);
-              const data = await response.json();
+              const body = await response.text();
+              let data = null;
+              try { data = JSON.parse(body); } catch {}
+              if (!response.ok) throw new Error(name + ' feed returned HTTP ' + response.status + ': ' + (data?.error || body.slice(0, 300)));
               const source = data.feedStatus?.[0]?.source || '';
-              if (source !== 'نسخه آماده GitHub Actions') {
-                throw new Error(name + ' feed is not using the GitHub Actions snapshot; current source: ' + (source || 'unknown'));
-              }
+              if (!acceptedSources.includes(source)) throw new Error(name + ' feed source is unexpected: ' + (source || 'unknown'));
               const count = Array.isArray(data.items) ? data.items.length : 0;
-              if (count === 0) throw new Error(name + ' snapshot selected but API returned zero displayable items');
-              console.log(name + ': snapshot active,', count, 'displayable items');
+              if (count === 0) throw new Error(name + ' feed returned zero displayable items');
+              console.log(name + ':', source, count, 'displayable items');
             }
           })().catch(error => { console.error(error); process.exitCode = 1; });
           NODE
