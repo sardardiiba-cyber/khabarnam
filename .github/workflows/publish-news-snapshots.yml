@@ -42,6 +42,12 @@ jobs:
         with:
           node-version: 22
 
+      - name: Validate JavaScript syntax
+        run: |
+          node --check source/src/index.js
+          node --check source/public/app.js
+          node --check source/scripts/publish-feed-snapshots.mjs
+
       - name: Fetch and validate published feeds
         env:
           FEED_BASE_URL: https://khabarnam-intelligence.sardardiiba.workers.dev
