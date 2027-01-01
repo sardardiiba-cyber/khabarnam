@@ -1,7 +1,7 @@
 {
   "name": "Khabarnam",
-  "version": "1.3.150",
+  "version": "1.3.151",
   "status": "active",
   "platform": "Cloudflare Workers",
-  "feedSource": "intelligence-live-with-images"
+  "feedSource": "intelligence-full-article-and-source-brand-colors"
 }
