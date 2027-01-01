@@ -63,7 +63,7 @@ jobs:
               } else {
                 console.log(name + ' source:', result.data.feedStatus?.[0]?.source || 'unknown');
                 const items = Array.isArray(result.data.items) ? result.data.items : [];
-              const withImages = items.filter(item => typeof item.image === 'string' && /^https?:\\/\\//i.test(item.image)).length;
+              const withImages = items.filter(item => typeof item.image === 'string' && item.image.startsWith('http')).length;
               console.log(name + ':', items.length, 'items;', withImages, 'with lead images');
               }
             }
