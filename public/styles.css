@@ -228,3 +228,7 @@ body.messenger-mode .shell{padding-top:10px}
 .card-status-row .save-btn{flex:0 0 auto;min-width:30px}
 .news-grid.single-mode .news-card .card-status-row{grid-column:1/-1;margin-top:5px}
 @media(max-width:600px){.card-source-name{font-size:9px;max-width:64%}.card-status-row{gap:5px}.read-indicator{font-size:8px;padding:3px 6px}}
+
+
+/* Khabarnam 1.3.152: publisher brand color is stable in both read states. */
+.news-card .card-source-name,.news-card.is-read .card-source-name,:root:not(.light) .news-card.is-read .card-source-name{color:var(--source-brand-color,#385b7d)!important;font-weight:700}
