@@ -101,6 +101,7 @@ async function publishedFeedResponse(request,kind="news"){
  let payload=null;
  // GitHub Actions refreshes this public snapshot periodically. Use it only for the
  // first/default page so cursor semantics remain identical to the live feed API.
+ // Keep the live intelligence endpoint as a fail-safe for all unsupported cases.
  if(limit===100&&!before&&!url.searchParams.has("refresh")){
   try{
    const snapshotUrl="https://raw.githubusercontent.com/sardardiiba-cyber/khabarnam/news-snapshots/feeds/"+kind+".json";
