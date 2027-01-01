@@ -96,17 +96,36 @@ function importanceScore(item){const title=(item.title+" "+(item.description||""
 
 async function publishedFeedResponse(request,kind="news"){
  const url=new URL(request.url),limit=Math.max(1,Math.min(100,Number(url.searchParams.get("limit")||100))),before=url.searchParams.get("before")||"";
- const endpoint=new URL("https://khabarnam-intelligence.sardardiiba.workers.dev/api/feed");endpoint.searchParams.set("limit",String(limit));endpoint.searchParams.set("kind",kind);if(before)endpoint.searchParams.set("before",before);
- const cacheKey=new Request("https://khabarnam.internal/published-feed-v1-"+kind+"-"+limit+"-"+(before||"latest"));
+ const cacheKey=new Request("https://khabarnam.internal/published-feed-v2-"+kind+"-"+limit+"-"+(before||"latest"));
  if(!url.searchParams.has("refresh")){try{const hit=await caches.default.match(cacheKey);if(hit)return hit;}catch{}}
- const response=await fetch(endpoint.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(12000),cf:{cacheTtl:45,cacheEverything:true}});if(!response.ok)throw new Error("خوراک منتشرشده موتور خبرنام: HTTP "+response.status);
- const payload=await response.json(),rows=Array.isArray(payload.items)?payload.items:[];
- const items=rows.map(row=>{const names=Array.isArray(row.source_names)?row.source_names:[],links=(Array.isArray(row.source_urls)?row.source_urls:[]).map(x=>({name:String(x.name||""),url:safeUrl(x.url||"")})).filter(x=>x.name&&x.url&&hostAllowed(x.url));const body=String(row.body||row.summary||"").trim(),title=String(row.title||"").trim();if(title.length<8||body.length<30||!links.length)return null;const first=links[0];return{id:(kind==="messenger"?"messenger-":"intelligence-")+String(row.id||makeId(title+body)),title,description:String(row.summary||body).slice(0,900),summary:String(row.summary||body).slice(0,900),fullText:body,text:body,url:first.url,originalUrl:first.url,source:first.name,sourceName:first.name,publisher:first.name,sourceNames:names,sourceUrls:links,image:"",video:"",hasVideo:false,publishedAt:row.published_at||"",receivedAt:row.first_seen_at||row.published_at||"",category:categoryOf(title),intelligenceFeed:true,intelligenceId:String(row.id||""),platform:kind==="messenger"?"eitaa":undefined};}).filter(Boolean);
+ let payload=null;
+ // GitHub Actions refreshes this public snapshot periodically. Use it only for the
+ // first/default page so cursor semantics remain identical to the live feed API.
+ if(limit===100&&!before&&!url.searchParams.has("refresh")){
+  try{
+   const snapshotUrl="https://raw.githubusercontent.com/sardardiiba-cyber/khabarnam/news-snapshots/feeds/"+kind+".json";
+   const snapshotResponse=await fetch(snapshotUrl,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(10000),cf:{cacheTtl:45,cacheEverything:true}});
+   if(snapshotResponse.ok){
+    const snapshot=await snapshotResponse.json();
+    if(snapshot&&snapshot.schemaVersion===1&&snapshot.kind===kind&&Array.isArray(snapshot.items))payload=snapshot;
+   }
+  }catch{}
+ }
+ // Safe fallback keeps the current live path working if Actions or GitHub is unavailable.
+ if(!payload){
+  const endpoint=new URL("https://khabarnam-intelligence.sardardiiba.workers.dev/api/feed");endpoint.searchParams.set("limit",String(limit));endpoint.searchParams.set("kind",kind);if(before)endpoint.searchParams.set("before",before);
+  const response=await fetch(endpoint.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(12000),cf:{cacheTtl:45,cacheEverything:true}});
+  if(!response.ok)throw new Error("خوراک منتشرشده موتور خبرنام: HTTP "+response.status);
+  payload=await response.json();
+ }
+ const rows=Array.isArray(payload.items)?payload.items:[];
+ const items=rows.map(row=>{const names=Array.isArray(row.source_names)?row.source_names:[],links=(Array.isArray(row.source_urls)?row.source_urls:[]).map(x=>({name:String(x.name||""),url:safeUrl(x.url||"")})).filter(x=>x.name&&x.url&&hostAllowed(x.url));const body=String(row.body||row.summary||"").trim(),title=String(row.title||"").trim();if(title.length<8||body.length<30||!links.length)return null;const first=links[0];return{id:(kind==="messenger"?"messenger-":"intelligence-")+String(row.id||makeId(title+body)),title,description:String(row.summary||body).slice(0,900),summary:String(row.summary||body).slice(0,900),fullText:body,text:body,url:first.url,originalUrl:first.url,source:first.name,sourceName:first.name,publisher:first.name,sourceNames:names,sourceUrls:links,image:"",video:"",hasVideo:false,publishedAt:row.published_at||"",receivedAt:row.first_seen_at||row.published_at||"",category:categoryOf(title),intelligenceFeed:true,intelligenceId:String(row.id||""),platform:kind==="messenger"?"eitaa":undefined};}).filter(Boolean).slice(0,limit);
  const channels=kind==="messenger"?EITAA_CHANNELS.map(channel=>({name:channel.name,url:channel.url,ok:true,count:items.filter(item=>item.sourceNames.includes(channel.name)||item.source===channel.name).length})):undefined;
- const data={ok:true,version:APP_VERSION,items,nextCursor:payload.nextCursor||null,generatedAt:payload.generatedAt||new Date().toISOString(),feedStatus:[{source:"فهرست منتشرشده دستیار خبرنام",ok:true,count:items.length,error:null}],totalApprovedSources:kind==="news"?SOURCES.length:2,...(channels?{channels}:{})};
+ const data={ok:true,version:APP_VERSION,items,nextCursor:payload.nextCursor||null,generatedAt:payload.generatedAt||new Date().toISOString(),feedStatus:[{source:payload.snapshot?"نسخه آماده GitHub Actions":"فهرست منتشرشده دستیار خبرنام",ok:true,count:items.length,error:null}],totalApprovedSources:kind==="news"?SOURCES.length:2,...(channels?{channels}:{})};
  const out=json(data,200,{"cache-control":"public, max-age=45, stale-while-revalidate=180"});try{await caches.default.put(cacheKey,out.clone());}catch{}return out;
 }
 async function newsResponse(request){try{return await publishedFeedResponse(request,"news");}catch(error){return json({ok:false,error:String(error.message||error),items:[],feedStatus:[],nextCursor:null},503);}}
+async function eitaaMessagesResponse(request){try{return await publishedFeedResponse(request,"messenger");}catch(error){return json({ok:false,error:String(error.message||error),items:[],feedStatus:[],nextCursor:null},503);}}
 
 const EITAA_CHANNELS=[{username:"irane_bidar",name:"ایران بیدار",url:"https://eitaa.com/irane_bidar"},{username:"bidariymelat",name:"بیداری ملت",url:"https://eitaa.com/bidariymelat"}];
 
