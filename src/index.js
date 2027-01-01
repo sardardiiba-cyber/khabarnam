@@ -1,4 +1,4 @@
-const APP_VERSION = "1.3.148";
+const APP_VERSION = "1.3.149";
 const SOURCES = ["ایرنا","ایسنا","خبرگزاری مهر","تسنیم","فارس","ایلنا","باشگاه خبرنگاران جوان","خبرگزاری دانشجو","صداوسیما","میزان","برنا","خبرگزاری آنا","ایکنا","شبستان","دفاع‌پرس","خانه ملت","خبرگزاری حوزه","رسا","ابنا","خبرآنلاین","تابناک","عصر ایران","انتخاب","فرارو","همشهری آنلاین","شرق","اعتماد","دنیای اقتصاد","اقتصادنیوز","اقتصادآنلاین","خراسان","جوان","کیهان","مشرق","جهان‌نیوز","الف","آفتاب‌نیوز","جماران","رجانیوز","پارسینه","شانا","ایتنا","دیجیاتو","ورزش سه","فرهیختگان","روزنامه ایران","خبرفوری","آخرین خبر","سازندگی","آرمان امروز"];
 
 const HOSTS=["eitaa.com","irna.ir","isna.ir","mehrnews.com","tasnimnews.com","tasnimnews.ir","farsnews.ir","farsnews.com","ilna.ir","yjc.ir","snn.ir","iribnews.ir","irib-news.ir","mizanonline.ir","borna.news","ana.ir","iqna.ir","shabestan.news","defapress.ir","icana.ir","hawzahnews.com","rasanews.ir","abna24.com","khabaronline.ir","tabnak.ir","asriran.com","entekhab.ir","fararu.com","hamshahrionline.ir","sharghdaily.com","etemadonline.com","donya-e-eqtesad.com","eghtesadnews.com","eghtesadonline.com","khorasannews.com","javanonline.ir","kayhan.ir","mashreghnews.ir","jahannews.com","alef.ir","aftabnews.ir","jamaran.news","rajanews.com","parsine.com","shana.ir","itna.ir","digiato.com","varzesh3.com","farhikhtegandaily.com","iran-newspaper.com","khabarfoori.com","akharinkhabar.ir","sazandeginews.com","armanmeli.ir"];
@@ -96,34 +96,45 @@ function importanceScore(item){const title=(item.title+" "+(item.description||""
 
 async function publishedFeedResponse(request,kind="news"){
  const url=new URL(request.url),limit=Math.max(1,Math.min(100,Number(url.searchParams.get("limit")||100))),before=url.searchParams.get("before")||"";
- const cacheKey=new Request("https://khabarnam.internal/published-feed-v2-"+kind+"-"+limit+"-"+(before||"latest"));
+ const feedKind=kind==="messenger"?"messenger":"news";
+ const cacheKey=new Request("https://khabarnam.internal/published-feed-v3-"+feedKind+"-"+limit+"-"+(before||"latest"));
  if(!url.searchParams.has("refresh")){try{const hit=await caches.default.match(cacheKey);if(hit)return hit;}catch{}}
- let payload=null;
- // GitHub Actions refreshes this public snapshot periodically. Use it only for the
- // first/default page so cursor semantics remain identical to the live feed API.
- // Keep the live intelligence endpoint as a fail-safe for all unsupported cases.
- if(limit===100&&!before&&!url.searchParams.has("refresh")){
+ let payload=null,usedSnapshot=false,liveError="";
+ // The intelligence Worker is the canonical feed. Fetch it first so a stale
+ // GitHub snapshot cannot hide newly reviewed/published stories.
+ try{
+  const endpoint=new URL("https://khabarnam-intelligence.sardardiiba.workers.dev/api/feed");
+  endpoint.searchParams.set("limit",String(limit));
+  endpoint.searchParams.set("kind",feedKind);
+  if(before)endpoint.searchParams.set("before",before);
+  const response=await fetch(endpoint.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(12000),cf:{cacheTtl:45,cacheEverything:true}});
+  if(!response.ok)throw new Error("HTTP "+response.status);
+  const live=await response.json();
+  if(!live||!Array.isArray(live.items))throw new Error("ساختار خوراک زنده نامعتبر است");
+  payload=live;
+ }catch(error){liveError=String(error.message||error);}
+ // If the live feed is temporarily unavailable or has no published items,
+ // use only a recent prepared snapshot as a continuity fallback (max 6 hours).
+ if((!payload||payload.items.length===0)&&!before){
   try{
-   const snapshotUrl="https://raw.githubusercontent.com/sardardiiba-cyber/khabarnam/news-snapshots/feeds/"+kind+".json";
+   const snapshotUrl="https://raw.githubusercontent.com/sardardiiba-cyber/khabarnam/news-snapshots/feeds/"+feedKind+".json";
    const snapshotResponse=await fetch(snapshotUrl,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(10000),cf:{cacheTtl:45,cacheEverything:true}});
    if(snapshotResponse.ok){
     const snapshot=await snapshotResponse.json();
-    if(snapshot&&snapshot.schemaVersion===1&&snapshot.kind===kind&&Array.isArray(snapshot.items))payload=snapshot;
+    const generated=Date.parse(snapshot?.generatedAt||"");
+    const fresh=Number.isFinite(generated)&&Date.now()-generated<=6*60*60*1000&&generated<=Date.now()+5*60*1000;
+    if(snapshot&&snapshot.schemaVersion===1&&snapshot.kind===feedKind&&Array.isArray(snapshot.items)&&snapshot.items.length>0&&fresh){
+     payload=snapshot;usedSnapshot=true;
+    }
    }
   }catch{}
  }
- // Safe fallback keeps the current live path working if Actions or GitHub is unavailable.
- if(!payload){
-  const endpoint=new URL("https://khabarnam-intelligence.sardardiiba.workers.dev/api/feed");endpoint.searchParams.set("limit",String(limit));endpoint.searchParams.set("kind",kind);if(before)endpoint.searchParams.set("before",before);
-  const response=await fetch(endpoint.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(12000),cf:{cacheTtl:45,cacheEverything:true}});
-  if(!response.ok)throw new Error("خوراک منتشرشده موتور خبرنام: HTTP "+response.status);
-  payload=await response.json();
- }
+ if(!payload)throw new Error("خوراک منتشرشده موتور خبرنام در دسترس نیست"+(liveError?": "+liveError:""));
  const rows=Array.isArray(payload.items)?payload.items:[];
- const items=rows.map(row=>{const names=Array.isArray(row.source_names)?row.source_names:[],links=(Array.isArray(row.source_urls)?row.source_urls:[]).map(x=>({name:String(x.name||""),url:safeUrl(x.url||"")})).filter(x=>x.name&&x.url&&hostAllowed(x.url));const body=String(row.body||row.summary||"").trim(),title=String(row.title||"").trim();if(title.length<8||body.length<30||!links.length)return null;const first=links[0];return{id:(kind==="messenger"?"messenger-":"intelligence-")+String(row.id||makeId(title+body)),title,description:String(row.summary||body).slice(0,900),summary:String(row.summary||body).slice(0,900),fullText:body,text:body,url:first.url,originalUrl:first.url,source:first.name,sourceName:first.name,publisher:first.name,sourceNames:names,sourceUrls:links,image:"",video:"",hasVideo:false,publishedAt:row.published_at||"",receivedAt:row.first_seen_at||row.published_at||"",category:categoryOf(title),intelligenceFeed:true,intelligenceId:String(row.id||""),platform:kind==="messenger"?"eitaa":undefined};}).filter(Boolean).slice(0,limit);
- const channels=kind==="messenger"?EITAA_CHANNELS.map(channel=>({name:channel.name,url:channel.url,ok:true,count:items.filter(item=>item.sourceNames.includes(channel.name)||item.source===channel.name).length})):undefined;
- const data={ok:true,version:APP_VERSION,items,nextCursor:payload.nextCursor||null,generatedAt:payload.generatedAt||new Date().toISOString(),feedStatus:[{source:payload.snapshot?"نسخه آماده GitHub Actions":"فهرست منتشرشده دستیار خبرنام",ok:true,count:items.length,error:null}],totalApprovedSources:kind==="news"?SOURCES.length:2,...(channels?{channels}:{})};
- const out=json(data,200,{"cache-control":"public, max-age=45, stale-while-revalidate=180"});try{await caches.default.put(cacheKey,out.clone());}catch{}return out;
+ const items=rows.map(row=>{const names=Array.isArray(row.source_names)?row.source_names:[],links=(Array.isArray(row.source_urls)?row.source_urls:[]).map(x=>({name:String(x.name||""),url:safeUrl(x.url||"")})).filter(x=>x.name&&x.url&&hostAllowed(x.url));const body=String(row.body||row.summary||"").trim(),title=String(row.title||"").trim();if(title.length<8||body.length<30||!links.length)return null;const first=links[0];return{id:(feedKind==="messenger"?"messenger-":"intelligence-")+String(row.id||makeId(title+body)),title,description:String(row.summary||body).slice(0,900),summary:String(row.summary||body).slice(0,900),fullText:body,text:body,url:first.url,originalUrl:first.url,source:first.name,sourceName:first.name,publisher:first.name,sourceNames:names,sourceUrls:links,image:"",video:"",hasVideo:false,publishedAt:row.published_at||"",receivedAt:row.first_seen_at||row.published_at||"",category:categoryOf(title),intelligenceFeed:true,intelligenceId:String(row.id||""),platform:feedKind==="messenger"?"eitaa":undefined};}).filter(Boolean).slice(0,limit);
+ const channels=feedKind==="messenger"?EITAA_CHANNELS.map(channel=>({name:channel.name,url:channel.url,ok:true,count:items.filter(item=>item.sourceNames.includes(channel.name)||item.source===channel.name).length})):undefined;
+ const data={ok:true,version:APP_VERSION,items,nextCursor:payload.nextCursor||null,generatedAt:payload.generatedAt||new Date().toISOString(),feedStatus:[{source:usedSnapshot?"نسخه پشتیبان آماده GitHub Actions":"خوراک زنده موتور هوشمندی خبرنام",ok:true,count:items.length,error:null}],totalApprovedSources:feedKind==="news"?SOURCES.length:2,...(channels?{channels}:{})};
+ const out=json(data,200);try{await caches.default.put(cacheKey,out.clone());}catch{}return out;
 }
 async function newsResponse(request){try{return await publishedFeedResponse(request,"news");}catch(error){return json({ok:false,error:String(error.message||error),items:[],feedStatus:[],nextCursor:null},503);}}
 async function eitaaMessagesResponse(request){try{return await publishedFeedResponse(request,"messenger");}catch(error){return json({ok:false,error:String(error.message||error),items:[],feedStatus:[],nextCursor:null},503);}}
