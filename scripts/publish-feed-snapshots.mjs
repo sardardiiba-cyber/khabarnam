@@ -3,6 +3,7 @@ import path from "node:path";
 
 const base = (process.env.FEED_BASE_URL || "https://khabarnam-intelligence.sardardiiba.workers.dev").replace(/\/$/, "");
 const outputDir = process.env.SNAPSHOT_DIR || "feeds";
+// Keep the snapshot content deterministic so unchanged feeds do not create commits.
 const kinds = ["news", "messenger"];
 
 async function fetchFeed(kind) {
