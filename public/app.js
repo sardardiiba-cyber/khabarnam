@@ -4,7 +4,7 @@ const state={homeOrder:stored("khabarnam:homeOrder",["all","iran","world","tech"
 
 let sourceBrandColors={};
 try{const cached=JSON.parse(localStorage.getItem("khabarnam:sourceBrandColors:v1")||"null");if(cached&&cached.version===1&&cached.colors)sourceBrandColors=cached.colors;}catch{}
-function sourceBrandColor(name){const key=faText(name).replace(/\\s+/g," ").trim();return sourceBrandColors[key]||"#385b7d";}
+function sourceBrandColor(name){const key=faText(name).replace(/\s+/g," ").trim();return sourceBrandColors[key]||"#385b7d";}
 async function loadSourceBrandColors(){if(Object.keys(sourceBrandColors).length)return;try{const response=await fetch("/source-brand-colors.json",{cache:"force-cache"});if(!response.ok)return;const data=await response.json();if(data&&data.version===1&&data.colors&&typeof data.colors==="object"){sourceBrandColors=data.colors;try{localStorage.setItem("khabarnam:sourceBrandColors:v1",JSON.stringify(data));}catch{}render();}}catch{}}
 
 const categories={iran:"ایران",world:"جهان",tech:"فناوری",economy:"اقتصاد",sport:"ورزش",general:"عمومی"};
