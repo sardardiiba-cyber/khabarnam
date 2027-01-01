@@ -43,7 +43,9 @@ jobs:
               if (source !== 'نسخه آماده GitHub Actions') {
                 throw new Error(name + ' feed is not using the GitHub Actions snapshot; current source: ' + (source || 'unknown'));
               }
-              console.log(name + ': snapshot active,', Array.isArray(data.items) ? data.items.length : 0, 'items');
+              const count = Array.isArray(data.items) ? data.items.length : 0;
+              if (count === 0) throw new Error(name + ' snapshot selected but API returned zero displayable items');
+              console.log(name + ': snapshot active,', count, 'displayable items');
             }
           })().catch(error => { console.error(error); process.exitCode = 1; });
           NODE
