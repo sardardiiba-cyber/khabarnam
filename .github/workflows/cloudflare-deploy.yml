@@ -50,7 +50,7 @@ jobs:
               get('/api/news?limit=100&release-check=1'), get('/api/messages/eitaa?release-check=1')
             ]);
             if (!versionResult.ok || !healthResult.ok) throw new Error('PWA health/version endpoint unavailable');
-            if (versionResult.data.version !== '1.3.146' || healthResult.data.version !== versionResult.data.version) throw new Error('PWA version mismatch');
+            if (versionResult.data.version !== '1.3.147' || healthResult.data.version !== versionResult.data.version) throw new Error('PWA version mismatch');
             console.log('PWA deployed:', versionResult.data.version);
             for (const [name, result] of [['published news', newsResult], ['published messenger feed', messengerResult]]) {
               if (!result.ok) console.log(name + ' temporarily unavailable: HTTP ' + result.status + ' (the PWA will retain its last local snapshot)');
