@@ -1,0 +1,62 @@
+name: Publish Khabarnam feed snapshots
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - feature/github-actions-news-pipeline
+    paths:
+      - ".github/workflows/publish-news-snapshots.yml"
+      - "scripts/publish-feed-snapshots.mjs"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: khabarnam-feed-snapshots
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout workflow source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          path: source
+
+      - name: Checkout snapshot branch
+        uses: actions/checkout@v4
+        with:
+          ref: news-snapshots
+          path: snapshots
+          persist-credentials: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Fetch and validate published feeds
+        env:
+          FEED_BASE_URL: https://khabarnam-intelligence.sardardiiba.workers.dev
+          SNAPSHOT_DIR: snapshots/feeds
+        run: node source/scripts/publish-feed-snapshots.mjs
+
+      - name: Publish changed snapshots
+        working-directory: snapshots
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add feeds/news.json feeds/messenger.json
+          if git diff --cached --quiet; then
+            echo "No feed changes; snapshot branch remains unchanged."
+            exit 0
+          fi
+          git commit -m "chore: refresh published feed snapshots"
+          git push origin HEAD:news-snapshots
