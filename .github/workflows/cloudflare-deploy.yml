@@ -43,11 +43,14 @@ jobs:
             const base = 'https://khabarnam.sardardiiba.workers.dev';
             const get = async path => {
               const response = await fetch(base + path, { signal: AbortSignal.timeout(25000), cache: 'no-store' });
-              return { ok: response.ok, status: response.status, data: response.ok ? await response.json() : null };
+              const body = await response.text();
+              let data = null;
+              try { data = JSON.parse(body); } catch {}
+              return { ok: response.ok, status: response.status, data, body };
             };
             const [versionResult, healthResult, newsResult, messengerResult] = await Promise.all([
               get('/version.json?release-check=1'), get('/api/health?release-check=1'),
-              get('/api/news?limit=100&release-check=1'), get('/api/messages/eitaa?release-check=1')
+              get('/api/news?limit=100&refresh=1&release-check=1'), get('/api/messages/eitaa?refresh=1&release-check=1')
             ]);
             if (!versionResult.ok || !healthResult.ok) throw new Error('PWA health/version endpoint unavailable');
             if (versionResult.data.version !== '1.3.149' || healthResult.data.version !== versionResult.data.version) throw new Error('PWA version mismatch');
@@ -55,6 +58,7 @@ jobs:
             for (const [name, result] of [['published news', newsResult], ['published messenger feed', messengerResult]]) {
               if (!result.ok) {
                 console.log(name + ' temporarily unavailable: HTTP ' + result.status + ' (the PWA will retain its last local snapshot)');
+                if (result.data?.error) console.log(name + ' error:', result.data.error);
               } else {
                 console.log(name + ' source:', result.data.feedStatus?.[0]?.source || 'unknown');
                 console.log(name + ':', Array.isArray(result.data.items) ? result.data.items.length : 0, 'items');
