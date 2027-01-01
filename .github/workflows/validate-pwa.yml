@@ -45,10 +45,10 @@ jobs:
           const worker = fs.readFileSync('src/index.js', 'utf8');
           const html = fs.readFileSync('public/index.html', 'utf8');
           const sw = fs.readFileSync('public/sw.js', 'utf8');
-          if (!/^\\d+\\.\\d+\\.\\d+$/.test(version)) throw new Error('Invalid PWA version');
+          if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error('Invalid PWA version');
           if (!worker.includes('const APP_VERSION = "' + version + '"')) throw new Error('Worker version mismatch');
           if (!html.includes('/app.js?v=' + version) || !html.includes('/styles.css?v=' + version)) throw new Error('Static asset version mismatch');
-          const cacheVersion = 'v' + version.replace(/\\./g, '-');
+          const cacheVersion = 'v' + version.replace(/\./g, '-');
           if (!sw.includes('khabarnam-static-' + cacheVersion) || !sw.includes('khabarnam-api-' + cacheVersion)) throw new Error('Service worker cache version mismatch');
           if (manifest.lang !== 'fa' || manifest.dir !== 'rtl') throw new Error('PWA language/direction metadata mismatch');
           console.log('Validated Khabarnam PWA', version);
