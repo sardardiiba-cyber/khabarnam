@@ -33,6 +33,7 @@ async function fetchFeed(kind) {
 
   return {
     schemaVersion: 1,
+    snapshot: true,
     kind,
     generatedAt: typeof payload.generatedAt === "string" ? payload.generatedAt : null,
     nextCursor: payload.nextCursor ?? null,
