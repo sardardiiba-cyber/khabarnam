@@ -110,7 +110,13 @@ async function publishedFeedResponse(request,kind="news",env={}){
   const makeLiveRequest=target=>new Request(target,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(12000)});
   let response=null,bindingError="";
   if(env.INTELLIGENCE&&typeof env.INTELLIGENCE.fetch==="function"){
-   try{response=await env.INTELLIGENCE.fetch(makeLiveRequest("https://khabarnam-intelligence.internal/api/feed"));}catch(error){bindingError=String(error.message||error);}
+   try{
+    const internalEndpoint=new URL("https://khabarnam-intelligence.internal/api/feed");
+    internalEndpoint.searchParams.set("limit",String(limit));
+    internalEndpoint.searchParams.set("kind",feedKind);
+    if(before)internalEndpoint.searchParams.set("before",before);
+    response=await env.INTELLIGENCE.fetch(makeLiveRequest(internalEndpoint.toString()));
+   }catch(error){bindingError=String(error.message||error);}
   }
   if(!response||!response.ok){
    const publicResponse=await fetch(endpoint.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(12000),cf:{cacheTtl:45,cacheEverything:true}});
