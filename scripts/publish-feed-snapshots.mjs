@@ -31,11 +31,14 @@ async function fetchFeed(kind) {
     }
   }
 
+  const itemTimes = payload.items.map(item => Date.parse(item.first_seen_at || item.published_at || "")).filter(Number.isFinite);
+  const generatedAt = itemTimes.length ? new Date(Math.max(...itemTimes)).toISOString() : null;
+
   return {
     schemaVersion: 1,
     snapshot: true,
     kind,
-    generatedAt: typeof payload.generatedAt === "string" ? payload.generatedAt : null,
+    generatedAt,
     nextCursor: payload.nextCursor ?? null,
     items: payload.items
   };
