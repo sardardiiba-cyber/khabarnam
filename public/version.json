@@ -2,5 +2,6 @@
   "name": "Khabarnam",
   "version": "1.3.149",
   "status": "active",
-  "platform": "Cloudflare Workers"
+  "platform": "Cloudflare Workers",
+  "feedSource": "intelligence-live-first"
 }
