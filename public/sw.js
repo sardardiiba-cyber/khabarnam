@@ -1,4 +1,4 @@
-const CACHE="khabarnam-static-v1-3-152",API_CACHE="khabarnam-api-v1-3-152";
+const CACHE="khabarnam-static-v1-3-153",API_CACHE="khabarnam-api-v1-3-153";
 const ASSETS=["/","/index.html","/styles.css","/app.js","/manifest.webmanifest","/icon.svg","/khabarnam-placeholder.svg","/source-brand-colors.json","/companion.html","/companion.css","/companion.js"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>(k.startsWith("khabarnam-static-")&&k!==CACHE)||(k.startsWith("khabarnam-api-")&&k!==API_CACHE)).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
